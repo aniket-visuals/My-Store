@@ -79,6 +79,37 @@
         }
       },
       "required": ["slug", "originalUrl", "clicks", "createdAt"]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Editable checkout payment methods, QR codes, conversion rate, and verification notice",
+      "type": "object",
+      "properties": {
+        "defaultMethod": {
+          "type": "string",
+          "enum": ["wise", "paypal", "upi"],
+          "description": "Default selected payment method on checkout"
+        },
+        "usdToInrRate": {
+          "type": "number",
+          "description": "Fallback USD to INR conversion rate for UPI checkout"
+        },
+        "verificationNotice": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Notice shown below the checkout submit button"
+        },
+        "methods": {
+          "type": "object",
+          "description": "Configuration map for wise, paypal, and upi payment methods"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last update"
+        }
+      },
+      "required": ["defaultMethod", "usdToInrRate", "verificationNotice", "methods"]
     }
   },
   "firestore": {
@@ -89,6 +120,10 @@
     "/redirects/{slug}": {
       "schema": "RedirectLink",
       "description": "Collection of cloaked links for email deliverability and redirection"
+    },
+    "/settings/payment": {
+      "schema": "PaymentSettings",
+      "description": "Publicly readable, admin-editable checkout payment details"
     }
   }
 }

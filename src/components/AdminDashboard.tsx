@@ -6,7 +6,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { 
   Search, Filter, CheckCircle, XCircle, 
   ArrowLeft, LogOut, Image as ImageIcon, ShieldAlert,
-  Copy, SearchX, Download, ShoppingCart, Package, Plus, Edit, Trash2, Save, Users, BarChart, TrendingUp,
+  Copy, SearchX, Download, ShoppingCart, Package, Plus, Edit, Trash2, Save, Users, CreditCard, TrendingUp,
   Link2
 } from "lucide-react";
 import { updateMetaTags } from "../utils/seo";
@@ -14,7 +14,7 @@ import { OrderData } from "../services/orderService";
 import { sendApprovalEmail } from "../services/emailService";
 import { AdminProduct, StoreCategory } from "../types";
 import OmniToolUsers from "./OmniToolUsers";
-import AdminStats from "./AdminStats";
+import PaymentSettingsAdmin from "./PaymentSettingsAdmin";
 import StoreAnalytics from "./StoreAnalytics";
 import LinkCloakerAdmin from "./LinkCloakerAdmin";
 import LoadingScreen from "./LoadingScreen";
@@ -53,7 +53,7 @@ export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"All" | "Pending" | "Approved" | "Rejected">("All");
-  const [currentPage, setCurrentPage] = useState<"orders" | "products" | "categories" | "edit-product" | "omnitool-users" | "stats" | "analytics" | "links">("analytics");
+  const [currentPage, setCurrentPage] = useState<"orders" | "products" | "categories" | "edit-product" | "omnitool-users" | "payments" | "analytics" | "links">("analytics");
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productSearchTerm, setProductSearchTerm] = useState("");
@@ -1749,13 +1749,13 @@ export default function AdminDashboard() {
             Link Cloaker
           </button>
           <button 
-            onClick={() => setCurrentPage("stats")}
+            onClick={() => setCurrentPage("payments")}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-              currentPage === "stats" ? "bg-brand-dark text-white shadow-md" : "text-brand-dark/60 hover:bg-brand-dark/5"
+              currentPage === "payments" ? "bg-brand-dark text-white shadow-md" : "text-brand-dark/60 hover:bg-brand-dark/5"
             }`}
           >
-            <BarChart className="w-5 h-5" />
-            Community Stats
+            <CreditCard className="w-5 h-5" />
+            Payment
           </button>
         </div>
         
@@ -1775,7 +1775,7 @@ export default function AdminDashboard() {
         {/* Header */}
         <header className="bg-white border-b border-brand-dark/5 sticky top-0 z-30 h-16 flex items-center justify-between px-8">
            <h2 className="font-display font-bold text-xl text-brand-dark">
-             {currentPage === "analytics" ? "Store Analytics" : currentPage === "orders" ? "Orders" : currentPage === "edit-product" ? "Edit Product" : currentPage === "categories" ? "Categories" : currentPage === "omnitool-users" ? "OmniTool Users" : currentPage === "links" ? "Domain Link Cloaker" : currentPage === "stats" ? "Community Stats" : "Products"}
+             {currentPage === "analytics" ? "Store Analytics" : currentPage === "orders" ? "Orders" : currentPage === "edit-product" ? "Edit Product" : currentPage === "categories" ? "Categories" : currentPage === "omnitool-users" ? "OmniTool Users" : currentPage === "links" ? "Domain Link Cloaker" : currentPage === "payments" ? "Payment Details" : "Products"}
            </h2>
            <button
              onClick={handleCleanUsernames}
@@ -1795,8 +1795,8 @@ export default function AdminDashboard() {
              <div className="p-8"><OmniToolUsers /></div>
            ) : currentPage === "links" ? (
              <div className="p-8"><LinkCloakerAdmin showToast={showToast} /></div>
-           ) : currentPage === "stats" ? (
-             <div className="p-8"><AdminStats /></div>
+           ) : currentPage === "payments" ? (
+             <div className="p-8"><PaymentSettingsAdmin showToast={showToast} /></div>
            ) : renderProducts()}
         </main>
       </div>

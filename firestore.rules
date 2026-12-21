@@ -41,6 +41,25 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
+    // Helper to validate payment settings payload
+    function isValidPaymentSettings(data) {
+      return data.keys().hasAll(['defaultMethod', 'usdToInrRate', 'verificationNotice', 'methods'])
+        && data.keys().hasOnly(['defaultMethod', 'usdToInrRate', 'verificationNotice', 'methods', 'updatedAt'])
+        && data.defaultMethod in ['wise', 'paypal', 'upi']
+        && data.usdToInrRate is number && data.usdToInrRate > 0 && data.usdToInrRate < 10000
+        && data.verificationNotice is string && data.verificationNotice.size() <= 500
+        && data.methods is map
+        && data.methods.keys().hasAll(['wise', 'paypal', 'upi'])
+        && data.methods.keys().hasOnly(['wise', 'paypal', 'upi']);
+    }
+
+    // Publicly readable payment details (editable by admins only)
+    match /settings/payment {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidPaymentSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     // Protect settings, analytics, and admin collections
     match /settings/{settingId} {
       allow read, write: if isAdmin();

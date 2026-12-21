@@ -24,8 +24,14 @@ import { sendApprovalEmail } from "../services/emailService";
 import { auth } from "../firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import AuthRequiredModal from "./AuthRequiredModal";
+import {
+  DEFAULT_PAYMENT_SETTINGS,
+  PaymentMethodKey,
+  PaymentSettings,
+  fetchPaymentSettings,
+} from "../services/paymentSettingsService";
 
-type PaymentMethod = "upi" | "wise" | "paypal";
+type PaymentMethod = PaymentMethodKey;
 
 const PROCESSING_STEPS = [
   {
@@ -88,7 +94,26 @@ export default function CheckoutPage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [progress, setProgress] = useState(15);
   const [processingStage, setProcessingStage] = useState(0);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(DEFAULT_PAYMENT_SETTINGS);
   const hasAutoFilledRef = useRef(false);
+  const hasSetInitialMethodRef = useRef(false);
+
+  // Load editable payment settings from Firestore
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetchPaymentSettings().then((settings) => {
+      if (!active) return;
+      setPaymentSettings(settings);
+      if (!hasSetInitialMethodRef.current) {
+        setPaymentMethod(settings.defaultMethod);
+        hasSetInitialMethodRef.current = true;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   // Smooth animation progress timer during submission
   useEffect(() => {
@@ -178,30 +203,24 @@ export default function CheckoutPage({
   const totalPrice = cart.reduce((acc, item) => acc + item.price, 0);
 
   // Computed values
-  const priceINR = cart.reduce((acc, item) => acc + (item.priceInr || item.price * 83), 0);
-  
+  const priceINR = cart.reduce(
+    (acc, item) => acc + (item.priceInr || item.price * paymentSettings.usdToInrRate),
+    0
+  );
+
   const paymentDetails = {
     upi: {
-      id: "6299830102@ptaxis",
-      name: "UPI (India)",
+      ...paymentSettings.methods.upi,
       amount: `₹${priceINR > 0 ? priceINR.toFixed(2) : "0.00"}`,
-      instruction: "Open your UPI app (GPay, PhonePe, Paytm, etc.), scan the QR code or enter the UPI ID to make the payment.",
-      qrCode: "https://res.cloudinary.com/df5rgwdng/image/upload/v1783354889/photo_2026-07-06_21-44-09_wojtrv.jpg"
     },
     wise: {
-      id: "@ankitraj8",
-      name: "Wise (International)",
+      ...paymentSettings.methods.wise,
       amount: `$${totalPrice > 0 ? totalPrice.toFixed(2) : "0.00"}`,
-      instruction: "Scan the Wise QR code or send payment directly to our Wise email address.",
-      qrCode: "https://res.cloudinary.com/df5rgwdng/image/upload/v1783355648/Wise_edq4d5.png"
     },
     paypal: {
-      id: "@Gunjan188",
-      name: "PayPal (International)",
+      ...paymentSettings.methods.paypal,
       amount: `$${totalPrice > 0 ? totalPrice.toFixed(2) : "0.00"}`,
-      instruction: "Scan the PayPal QR code or send payment directly to our PayPal email address.",
-      qrCode: "https://res.cloudinary.com/df5rgwdng/image/upload/v1783353147/paypal_a8raqu.png"
-    }
+    },
   };
 
   const handleCopyId = () => {
@@ -657,17 +676,19 @@ export default function CheckoutPage({
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-brand-dark/[0.02] p-5 rounded-xl border border-brand-dark/5">
-                      {paymentMethod === "upi" ? (
+                      {!paymentDetails[paymentMethod].enabled ? (
                         <div className="w-full flex flex-col items-center justify-center py-8 text-center space-y-3">
                           <h4 className="font-display font-bold text-xl text-brand-dark">Coming Soon</h4>
-                          <p className="text-xs sm:text-sm text-brand-dark/60 font-medium">UPI payments are currently being set up.</p>
+                          <p className="text-xs sm:text-sm text-brand-dark/60 font-medium">
+                            {paymentDetails[paymentMethod].unavailableMessage || `${paymentDetails[paymentMethod].name} is currently unavailable.`}
+                          </p>
                           <button 
                             type="button"
                             onClick={() => {
                               handleClose();
                               navigate("/contact");
                             }} 
-                            className="px-5 py-2.5 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-brand-accent transition-colors"
+                            className="px-5 py-2.5 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-brand-accent transition-colors cursor-pointer"
                           >
                             Contact now if you want to buy
                           </button>
@@ -828,7 +849,7 @@ export default function CheckoutPage({
                   {!product.autoApprove && (
                     <div className="flex items-start justify-center gap-2 text-xs font-medium text-brand-dark/50 px-3 text-center">
                       <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                      <p>Payments are manually verified within 1 hour. After verification, download link and receipt will be sent to your email.</p>
+                      <p>{paymentSettings.verificationNotice}</p>
                     </div>
                   )}
                 </div>

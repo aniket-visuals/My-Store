@@ -414,18 +414,19 @@ function ProductRouteWrapper({
 
   if (!currentProduct) {
     return (
-      <div className="py-32 text-center space-y-4 max-w-md mx-auto px-6">
-        <h2 className="font-display font-bold text-2xl text-black">Product Not Found</h2>
-        <p className="text-sm text-black/50 leading-relaxed font-sans">
-          The creative asset you are looking for does not exist or has been moved.
+      <div className="py-32 text-center space-y-4 max-w-md mx-auto px-6 bg-white">
+        <h2 className="font-display font-bold text-[28px] tracking-[-0.03em] text-[#1D1D1F]">
+          Kit not found
+        </h2>
+        <p className="text-[15px] text-[#6E6E73] leading-relaxed">
+          The asset you’re looking for doesn’t exist or may have been moved.
         </p>
         <button
-          onClick={() => {
-            navigate("/");
-          }}
-          className="px-6 py-2.5 bg-brand-primary hover:bg-brand-accent text-white rounded-xl font-bold font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer select-none"
+          type="button"
+          onClick={() => navigate("/")}
+          className="mt-2 h-11 px-7 rounded-full bg-[#1D1D1F] hover:bg-[#FC7301] text-white text-[14px] font-medium transition-colors cursor-pointer"
         >
-          Back to Store
+          Back to store
         </button>
       </div>
     );

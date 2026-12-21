@@ -1,59 +1,37 @@
-import React from 'react';
-import { motion } from 'motion/react';
-import { Loader2 } from 'lucide-react';
+import React from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 interface LoadingScreenProps {
   fullScreen?: boolean;
   message?: string;
 }
 
-export default function LoadingScreen({ 
-  fullScreen = false, 
-  message = "Loading professional assets..." 
+export default function LoadingScreen({
+  fullScreen = false,
+  message = "Loading assets...",
 }: LoadingScreenProps) {
-  const containerClass = fullScreen 
-    ? "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-brand-bg/95 backdrop-blur-sm"
-    : "min-h-[60vh] flex flex-col items-center justify-center w-full";
+  const shouldReduceMotion = useReducedMotion();
+  const containerClass = fullScreen
+    ? "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white/95 backdrop-blur-xl"
+    : "min-h-[60vh] flex flex-col items-center justify-center w-full bg-white";
 
   return (
     <div className={containerClass}>
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="flex flex-col items-center"
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col items-center text-center px-6"
       >
-        <div className="relative mb-8">
-          {/* Spinner Container */}
-          <div className="w-20 h-20 bg-white shadow-xl shadow-brand-primary/10 rounded-2xl flex items-center justify-center relative z-10 border border-brand-dark/5">
-            <Loader2 className="w-10 h-10 text-brand-primary animate-spin" />
-          </div>
-          
-          {/* Animated decorative rings */}
-          <motion.div 
-            className="absolute inset-0 bg-brand-primary/20 rounded-2xl"
-            animate={{ scale: [1, 1.4, 1], opacity: [0.8, 0, 0.8] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <motion.div 
-            className="absolute inset-0 bg-brand-primary/10 rounded-2xl"
-            animate={{ scale: [1, 1.8, 1], opacity: [0.5, 0, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
-          />
-        </div>
-        
-        <motion.h2 
-          className="font-display font-bold text-2xl text-brand-dark tracking-tight mb-2"
-          animate={{ opacity: [0.5, 1, 0.5] }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-        >
+        <div
+          className="w-7 h-7 rounded-full border-2 border-[#1D1D1F]/15 border-t-[#1D1D1F] animate-spin mb-5"
+          aria-hidden="true"
+        />
+        <p className="text-[15px] font-semibold tracking-[-0.015em] text-[#1D1D1F]">
           Editors Hub Store
-        </motion.h2>
-        
+        </p>
         {message && (
-          <p className="text-sm font-medium text-brand-dark/60">
-            {message}
-          </p>
+          <p className="text-[13px] text-[#6E6E73] mt-1">{message}</p>
         )}
       </motion.div>
     </div>

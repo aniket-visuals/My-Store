@@ -1,15 +1,35 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  ArrowLeft, Star, Download, Volume2, VolumeX, ShieldCheck, Play, 
-  Sparkles, Check,
+import {
+  ArrowLeft,
+  Star,
+  Download,
+  Volume2,
+  VolumeX,
+  ShieldCheck,
+  Play,
+  Check,
   Lock,
-  Shield, HelpCircle as FaqIcon, MessageSquare,
-  Trash2, X, Heart
+  Plus,
+  Minus,
+  Trash2,
+  X,
+  Heart,
 } from "lucide-react";
 import { Product } from "../types";
-import { collection, query, where, getDocs, getDoc, addDoc, serverTimestamp, deleteDoc, doc, getCountFromServer } from "firebase/firestore";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  getDoc,
+  addDoc,
+  serverTimestamp,
+  deleteDoc,
+  doc,
+  getCountFromServer,
+} from "firebase/firestore";
 import { db, auth, OperationType, handleFirestoreError } from "../firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { formatDescription } from "../utils";
@@ -24,8 +44,6 @@ interface ProductDetailPageProps {
   onOpenCheckout?: (product?: Product) => void;
 }
 
-// Simulated High-Fidelity products database to populate related products beautifully
-
 const getGalleryImages = (prod: Product): string[] => {
   if (prod.galleryImages && prod.galleryImages.length > 0) {
     return [prod.image, ...prod.galleryImages];
@@ -33,23 +51,39 @@ const getGalleryImages = (prod: Product): string[] => {
   return [prod.image];
 };
 
+const EASE_APPLE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 export default function ProductDetailPage({
   product,
   onBack,
   addToCart,
   wishlist = [],
   toggleWishlist,
-  onOpenCheckout
+  onOpenCheckout,
 }: ProductDetailPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const currentProduct = product;
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   const [activeImage, setActiveImage] = useState<string>(product.image);
-  const [activeMediaType, setActiveMediaType] = useState<"image" | "video">(product.videoPreview ? "video" : "image");
+  const [activeMediaType, setActiveMediaType] = useState<"image" | "video">(
+    product.videoPreview ? "video" : "image"
+  );
   const [isVideoMuted, setIsVideoMuted] = useState(true);
 
-  const [reviews, setReviews] = useState<{ id?: string; userId?: string; email?: string; author: string; handle: string; rate: number; date: string; review: string; avatar: string }[]>([]);
+  const [reviews, setReviews] = useState<
+    {
+      id?: string;
+      userId?: string;
+      email?: string;
+      author: string;
+      handle: string;
+      rate: number;
+      date: string;
+      review: string;
+      avatar: string | null;
+    }[]
+  >([]);
   const [selectedProfile, setSelectedProfile] = useState<{
     isOpen: boolean;
     userId?: string;
@@ -63,7 +97,9 @@ export default function ProductDetailPage({
 
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [approvedDownloads, setApprovedDownloads] = useState<number>(currentProduct.downloadCount || 0);
+  const [approvedDownloads, setApprovedDownloads] = useState<number>(
+    currentProduct.downloadCount || 0
+  );
 
   useEffect(() => {
     const fetchApprovedDownloads = async () => {
@@ -82,23 +118,45 @@ export default function ProductDetailPage({
         console.error("Error fetching approved downloads:", error);
       }
     };
-    
+
     if (currentProduct.id) {
       fetchApprovedDownloads();
     }
   }, [currentProduct.id]);
 
   useEffect(() => {
-    if (selectedProfile?.isOpen && selectedProfile.userId && selectedProfile.isLoadingBio) {
+    if (
+      selectedProfile?.isOpen &&
+      selectedProfile.userId &&
+      selectedProfile.isLoadingBio
+    ) {
       const fetchBio = async () => {
         try {
           const docRef = doc(db, "users", selectedProfile.userId!);
           const docSnap = await getDoc(docRef);
           if (docSnap.exists()) {
             const data = docSnap.data();
-            setSelectedProfile(prev => prev ? { ...prev, bio: data.bio || "No bio available.", location: data.location || "Unknown", isLoadingBio: false } : null);
+            setSelectedProfile((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    bio: data.bio || "No bio available.",
+                    location: data.location || "Unknown",
+                    isLoadingBio: false,
+                  }
+                : null
+            );
           } else {
-            setSelectedProfile(prev => prev ? { ...prev, bio: "No bio available.", location: "Unknown", isLoadingBio: false } : null);
+            setSelectedProfile((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    bio: "No bio available.",
+                    location: "Unknown",
+                    isLoadingBio: false,
+                  }
+                : null
+            );
           }
         } catch (e: any) {
           console.error("Failed to fetch bio", e);
@@ -106,13 +164,23 @@ export default function ProductDetailPage({
           if (e && e.code === "permission-denied") {
             errorMsg = "Bio hidden (Permission denied).";
           }
-          setSelectedProfile(prev => prev ? { ...prev, bio: errorMsg, location: "Unknown", isLoadingBio: false } : null);
+          setSelectedProfile((prev) =>
+            prev
+              ? { ...prev, bio: errorMsg, location: "Unknown", isLoadingBio: false }
+              : null
+          );
         }
       };
-      
+
       fetchBio();
     }
-  }, [selectedProfile?.isOpen, selectedProfile?.userId, selectedProfile?.isLoadingBio, currentUser]);
+  }, [
+    selectedProfile?.isOpen,
+    selectedProfile?.userId,
+    selectedProfile?.isLoadingBio,
+    currentUser,
+  ]);
+
   const [newRate, setNewRate] = useState(5);
   const [newReview, setNewReview] = useState("");
   const [reviewError, setReviewError] = useState("");
@@ -127,7 +195,7 @@ export default function ProductDetailPage({
     if (onOpenCheckout) {
       onOpenCheckout(currentProduct);
     } else {
-      navigate('/checkout');
+      navigate("/checkout");
     }
   };
 
@@ -138,14 +206,11 @@ export default function ProductDetailPage({
     return () => unsubscribe();
   }, []);
 
-  // Sync state if initial prop changes
   useEffect(() => {
-    // setCurrentProduct(product);
     setActiveImage(product.image);
     setActiveMediaType(product.videoPreview ? "video" : "image");
   }, [product]);
 
-  // Scroll to top on product switch & sync reviews
   useEffect(() => {
     setActiveImage(currentProduct.image);
     setActiveMediaType(currentProduct.videoPreview ? "video" : "image");
@@ -153,20 +218,24 @@ export default function ProductDetailPage({
     let active = true;
     const fetchDBReviews = async () => {
       try {
-        const q = query(collection(db, "reviews"), where("productId", "==", currentProduct.id));
+        const q = query(
+          collection(db, "reviews"),
+          where("productId", "==", currentProduct.id)
+        );
         const querySnapshot = await getDocs(q);
         const fetched: any[] = [];
-        querySnapshot.forEach((doc) => {
+        querySnapshot.forEach((docSnap) => {
           fetched.push({
-            id: doc.id,
-            ...doc.data()
+            id: docSnap.id,
+            ...docSnap.data(),
           });
         });
 
-        // Sort client-side by createdAt descending
         fetched.sort((a, b) => {
-          const timeA = a.createdAt?.seconds || a.createdAt?.toDate?.()?.getTime() || 0;
-          const timeB = b.createdAt?.seconds || b.createdAt?.toDate?.()?.getTime() || 0;
+          const timeA =
+            a.createdAt?.seconds || a.createdAt?.toDate?.()?.getTime() || 0;
+          const timeB =
+            b.createdAt?.seconds || b.createdAt?.toDate?.()?.getTime() || 0;
           return timeB - timeA;
         });
         if (active) {
@@ -179,15 +248,14 @@ export default function ProductDetailPage({
         }
         try {
           handleFirestoreError(err, OperationType.LIST, "reviews");
-        } catch (e) {
-          // Suppress after throwing/logging so the app falls back gracefully
+        } catch {
+          // Suppress gracefully
         }
       }
     };
 
     fetchDBReviews();
 
-    // Reset review form state
     setShowReviewForm(false);
     setNewRate(5);
     setNewReview("");
@@ -198,10 +266,13 @@ export default function ProductDetailPage({
     };
   }, [currentProduct.id]);
 
-  // Listen for #reviews or openReview to open review form and scroll smoothly
   useEffect(() => {
     const checkAndOpenReview = () => {
-      if (window.location.hash === "#reviews" || window.location.hash === "#reviews-section" || (location.state as any)?.openReview) {
+      if (
+        window.location.hash === "#reviews" ||
+        window.location.hash === "#reviews-section" ||
+        (location.state as any)?.openReview
+      ) {
         setShowReviewForm(true);
         setTimeout(() => {
           const el = document.getElementById("reviews");
@@ -217,25 +288,19 @@ export default function ProductDetailPage({
     return () => window.removeEventListener("hashchange", checkAndOpenReview);
   }, [location]);
 
-  // Compute tier price based on current active license type
-  const getTierPrice = () => {
-    return currentProduct.price;
-  };
+  const getTierPrice = () => currentProduct.price;
 
-  const getTierOriginalPrice = () => {
-    return currentProduct.originalPrice || Math.round(currentProduct.price * 1.6);
-  };
+  const getTierOriginalPrice = () =>
+    currentProduct.originalPrice || Math.round(currentProduct.price * 1.6);
 
   const getActiveFaqs = () => {
     if (currentProduct.faqs && currentProduct.faqs.length > 0) {
-      return currentProduct.faqs.map(f => ({ q: f.question, a: f.answer }));
+      return currentProduct.faqs.map((f) => ({ q: f.question, a: f.answer }));
     }
     return [];
   };
 
-  const getActiveReviews = () => {
-    return reviews;
-  };
+  const getActiveReviews = () => reviews;
 
   const getDynamicRating = () => {
     if (reviews.length === 0) return 0.0;
@@ -243,9 +308,7 @@ export default function ProductDetailPage({
     return Number((sum / reviews.length).toFixed(1));
   };
 
-  const getDynamicReviewsCount = () => {
-    return reviews.length;
-  };
+  const getDynamicReviewsCount = () => reviews.length;
 
   const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,22 +316,23 @@ export default function ProductDetailPage({
       setReviewError("Please sign in to write a review.");
       return;
     }
-    
-    // Check if user already reviewed this product
-    const hasReviewed = reviews.some(r => r.userId === currentUser.uid);
+
+    const hasReviewed = reviews.some((r) => r.userId === currentUser.uid);
     if (hasReviewed) {
       setReviewError("You have already reviewed this product.");
       return;
     }
 
     if (!newReview.trim()) {
-      setReviewError("Please write a small review.");
+      setReviewError("Please write a short review.");
       return;
     }
 
-    let cleanAuthor = currentUser.displayName || currentUser.email?.split("@")[0] || "Anonymous";
-    let formattedHandle = "@" + cleanAuthor.toLowerCase().replace(/[^a-z0-9_]/g, "");
-    
+    let cleanAuthor =
+      currentUser.displayName || currentUser.email?.split("@")[0] || "Anonymous";
+    let formattedHandle =
+      "@" + cleanAuthor.toLowerCase().replace(/[^a-z0-9_]/g, "");
+
     try {
       const userDocRef = doc(db, "users", currentUser.uid);
       const userDocSnap = await getDoc(userDocRef);
@@ -281,21 +345,23 @@ export default function ProductDetailPage({
       console.error("Failed to fetch user handle", e);
     }
 
-    
     const finalAvatar = currentUser.photoURL || null;
 
     const newReviewItem = {
-
       productId: currentProduct.id,
       userId: currentUser.uid,
       email: currentUser.email || "",
       author: cleanAuthor,
       handle: formattedHandle,
       rate: newRate,
-      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      date: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
       review: newReview.trim(),
       avatar: finalAvatar,
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
     };
 
     try {
@@ -311,21 +377,20 @@ export default function ProductDetailPage({
         date: newReviewItem.date,
         review: newReview.trim(),
         avatar: newReviewItem.avatar,
-        createdAt: { seconds: Math.floor(Date.now() / 1000) }
+        createdAt: { seconds: Math.floor(Date.now() / 1000) },
       };
-      setReviews(prev => [localNewItem, ...prev]);
+      setReviews((prev) => [localNewItem, ...prev]);
     } catch (err) {
       console.error("Save review failed:", err);
       try {
         handleFirestoreError(err, OperationType.WRITE, "reviews");
-      } catch (e) {
-        // Suppress or format error for user
+      } catch {
+        // Suppress
       }
-      setReviewError("Failed to save review to the database. Please try again.");
+      setReviewError("Failed to save review. Please try again.");
       return;
     }
 
-    // Clear fields and close
     setNewRate(5);
     setNewReview("");
     setReviewError("");
@@ -333,143 +398,146 @@ export default function ProductDetailPage({
   };
 
   const handleDeleteReview = async (reviewId: string) => {
-    // We already filter in the UI, but we can do a check here too if needed
     try {
       await deleteDoc(doc(db, "reviews", reviewId));
-      setReviews(prev => prev.filter(r => r.id !== reviewId));
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     } catch (err) {
       console.error("Delete review failed:", err);
       try {
         handleFirestoreError(err, OperationType.DELETE, `reviews/${reviewId}`);
-      } catch (e) {
-        // Suppress or format message
+      } catch {
+        // Suppress
       }
     }
   };
 
+  const isWishlisted = wishlist.some((p) => p.id === currentProduct.id);
+  const price = Number(getTierPrice());
+  const originalPrice = Number(getTierOriginalPrice());
+
   const renderCheckoutCard = () => (
-    <div className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-3xl shadow-2xl shadow-brand-dark/[0.03] text-left relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-24 h-24 bg-brand-primary/5 rounded-full blur-2xl pointer-events-none" />
-      
-      <div className="space-y-4">
-        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-brand-primary bg-brand-primary/15 px-2.5 py-1 rounded-full">
-          Lifetime Instant Delivery
-        </span>
-        
-        <h3 className="font-display font-bold text-base text-brand-dark uppercase tracking-wide">
-          checkout buy option
-        </h3>
-
-        {/* Dynamic Price Tracker Info */}
-        <div className="bg-brand-dark/[0.015] border border-brand-dark/5 p-4.5 rounded-xl flex flex-col gap-2 shadow-sm">
-          <div className="flex items-center justify-between w-full">
-            <div>
-              <p className="text-[9px] font-mono text-brand-dark/40 uppercase tracking-widest">Pricing Structure</p>
-              <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider font-mono mt-0.5">
-                Full Creator Clearance
-              </p>
-            </div>
-            
-            <div className="text-right leading-none">
-              {getTierOriginalPrice() > 0 && Number(getTierPrice()) !== Number(getTierOriginalPrice()) ? (
-                <span className="text-[10px] font-mono text-brand-dark/30 line-through block mb-1">
-                  ${getTierOriginalPrice()} USD
-                </span>
-              ) : null}
-              {Number(getTierPrice()) === 0 ? (
-                <span className="font-display font-bold text-2xl tracking-tight text-emerald-600">
-                  FREE
-                </span>
-              ) : (
-                <span className="font-display font-bold text-2xl tracking-tight text-brand-dark">
-                  ${getTierPrice()} USD
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="border-t border-brand-dark/5 pt-1.5 text-left text-[9px] font-mono text-brand-dark/40 italic">
-            * Note: Price may be different in future
-          </div>
-        </div>
-
-        {/* Checkout Gateway Trigger */}
-        <div className="pt-4 border-t border-brand-dark/5">
-          {!currentUser && (
-            <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 flex items-center gap-2 text-[11px] font-mono font-medium text-amber-900 leading-snug">
-              <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>Sign up or log in required to buy and access instant delivery</span>
-            </div>
+    <div className="bg-[#F5F5F7] rounded-[24px] p-6 sm:p-7 space-y-6">
+      <div className="space-y-1">
+        <p className="text-[12px] font-medium text-[#FC7301]">
+          Instant digital delivery
+        </p>
+        <div className="flex items-baseline gap-2.5 tabular-nums">
+          <span
+            className={`font-display font-bold text-[34px] tracking-[-0.03em] leading-none ${
+              price === 0 ? "text-emerald-600" : "text-[#1D1D1F]"
+            }`}
+          >
+            {price === 0 ? "Free" : `$${price}`}
+          </span>
+          {originalPrice > price && price > 0 && (
+            <span className="text-[16px] text-[#86868B] line-through">
+              ${originalPrice}
+            </span>
           )}
-
-          <div className="flex gap-2">
-            <button
-              onClick={handleBuyNow}
-              className="flex-1 bg-brand-primary hover:bg-brand-accent text-white py-4 rounded-xl text-xs font-mono font-bold uppercase tracking-wider shadow-lg shadow-brand-primary/10 hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer flex items-center justify-center space-x-2 active:scale-[0.98] select-none text-center"
-            >
-              {!currentUser ? (
-                <>
-                  <Lock className="w-4 h-4 mr-1 shrink-0" />
-                  <span>
-                    Sign In to Buy — {Number(getTierPrice()) === 0 ? "FREE" : `$${getTierPrice()} USD`}
-                  </span>
-                </>
-              ) : (
-                <span>
-                  Buy Now — {Number(getTierPrice()) === 0 ? "FREE" : `$${getTierPrice()} USD`}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => toggleWishlist?.(currentProduct)}
-              className={`w-14 shrink-0 border border-brand-dark/10 bg-brand-dark/[0.02] hover:bg-brand-dark/[0.05] rounded-xl flex items-center justify-center transition-all cursor-pointer hover:-translate-y-0.5 ${
-                wishlist.some((p) => p.id === currentProduct.id) ? "text-red-500" : "text-brand-dark/40"
-              }`}
-              title={wishlist.some((p) => p.id === currentProduct.id) ? "Remove from wishlist" : "Add to wishlist"}
-            >
-              <Heart className={`w-5 h-5 ${wishlist.some((p) => p.id === currentProduct.id) ? 'fill-current' : ''}`} />
-            </button>
-          </div>
-          <p className="text-[10px] text-brand-dark/45 font-mono text-center mt-2.5 leading-relaxed font-semibold">
-            Clicking opens our secure Google Form order and delivery gateway
-          </p>
         </div>
+        <p className="text-[13px] text-[#6E6E73] pt-1">
+          One-time payment · Lifetime access
+        </p>
+      </div>
 
-        <div className="flex items-center justify-center space-x-2 text-[9px] font-mono font-semibold text-brand-dark/30 pt-4 border-t border-brand-dark/5">
-          <Lock className="w-3.5 h-3.5 text-emerald-600" />
-          <span className="uppercase tracking-wider">Secure SSL Encryption Authorized</span>
+      <div className="space-y-2.5">
+        {!currentUser && (
+          <p className="flex items-center gap-2 text-[12px] text-[#6E6E73] pb-1">
+            <Lock className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
+            <span>Sign in required before checkout</span>
+          </p>
+        )}
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            className="flex-1 h-12 rounded-full bg-[#1D1D1F] hover:bg-[#FC7301] text-white text-[15px] font-medium transition-colors duration-200 cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>
+              {!currentUser
+                ? price === 0
+                  ? "Sign in to download"
+                  : `Sign in to buy — $${price}`
+                : price === 0
+                  ? "Get free download"
+                  : `Buy now — $${price}`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleWishlist?.(currentProduct)}
+            className={`w-12 h-12 rounded-full bg-white border border-black/[0.08] flex items-center justify-center transition-colors cursor-pointer hover:border-black/20 ${
+              isWishlisted ? "text-[#EC4203]" : "text-[#6E6E73]"
+            }`}
+            aria-label={
+              isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+            }
+            title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          >
+            <Heart
+              className={`w-[18px] h-[18px] ${isWishlisted ? "fill-current" : ""}`}
+            />
+          </button>
+        </div>
+      </div>
+
+      <div className="pt-5 border-t border-black/[0.08] space-y-2.5 text-[13px] text-[#6E6E73]">
+        <div className="flex items-center justify-between">
+          <span>File size</span>
+          <span className="font-medium text-[#1D1D1F] tabular-nums">
+            {currentProduct.fileSize || "—"}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span>Format</span>
+          <span className="font-medium text-[#1D1D1F]">
+            {currentProduct.fileType || "Digital download"}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span>Released</span>
+          <span className="font-medium text-[#1D1D1F]">
+            {currentProduct.releaseDate || "June 2, 2026"}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span>Downloads</span>
+          <span className="font-medium text-[#1D1D1F] tabular-nums inline-flex items-center gap-1">
+            <Download className="w-3.5 h-3.5 text-[#86868B]" />
+            {approvedDownloads}+
+          </span>
         </div>
       </div>
     </div>
   );
 
+  const avgRating = getDynamicRating();
+  const reviewsCount = getDynamicReviewsCount();
+
   return (
-    <div id="gumroad-detail-root" className="min-h-screen bg-brand-bg text-brand-dark pt-24 pb-32">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        
-        {/* Breadcrumb Navigation Line */}
-        <div className="mb-8 flex items-center justify-between">
+    <div id="gumroad-detail-root" className="min-h-screen bg-white text-[#1D1D1F] pt-8 pb-24 sm:pt-10 sm:pb-32">
+      <div className="max-w-6xl mx-auto px-6">
+        {/* Clean Breadcrumb Bar */}
+        <div className="mb-8 flex items-center justify-between gap-4">
           <button
+            type="button"
             onClick={onBack}
-            className="group flex items-center space-x-2 text-xs font-mono font-medium uppercase tracking-wider text-brand-dark/50 hover:text-brand-primary transition-colors cursor-pointer select-none"
+            className="group inline-flex items-center gap-1.5 text-[14px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            <span>Back to Marketplace</span>
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+            <span>All kits</span>
           </button>
-          
-          <div className="hidden sm:flex items-center space-x-2 font-mono text-[10px] text-brand-dark/40 uppercase tracking-widest">
-            <span>Aniket Visuals</span>
-            <span>/</span>
-            <span>Shop</span>
-            <span>/</span>
-            <span className="text-brand-primary font-semibold">{currentProduct.category.replace("-", " ")}</span>
-          </div>
+
+          <p className="hidden sm:block text-[13px] text-[#86868B] capitalize">
+            {currentProduct.category.replace(/-/g, " ")}
+          </p>
         </div>
 
-        {/* =====================================
-            1. LARGE TOP MEDIA PREVIEW BOARD
-           ===================================== */}
-        <div className="w-full bg-white border border-brand-dark/5 rounded-3xl overflow-hidden shadow-xl mb-12 relative flex flex-col">
-          <div className="aspect-video w-full bg-brand-dark/5 relative flex items-center justify-center overflow-hidden group">
+        {/* Media Gallery Stage */}
+        <div className="mb-12 sm:mb-16">
+          <div className="aspect-video w-full rounded-[28px] overflow-hidden bg-[#F5F5F7] relative">
             {currentProduct.videoPreview && activeMediaType === "video" ? (
               <>
                 <video
@@ -482,13 +550,19 @@ export default function ProductDetailPage({
                   className="w-full h-full object-cover"
                 />
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsVideoMuted(!isVideoMuted);
                   }}
-                  className="absolute bottom-6 right-6 bg-black/50 hover:bg-black/70 text-white p-2.5 rounded-full backdrop-blur-md transition-all z-20"
+                  className="absolute bottom-5 right-5 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer z-20"
+                  aria-label={isVideoMuted ? "Unmute preview" : "Mute preview"}
                 >
-                  {isVideoMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                  {isVideoMuted ? (
+                    <VolumeX className="w-4 h-4" />
+                  ) : (
+                    <Volume2 className="w-4 h-4" />
+                  )}
                 </button>
               </>
             ) : (
@@ -496,285 +570,254 @@ export default function ProductDetailPage({
                 src={activeImage || undefined}
                 alt={currentProduct.name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover transition-all duration-300"
+                className="w-full h-full object-cover"
               />
             )}
-            
-            {/* Absolute Overlay info stripes */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-6 flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
-              <div className="text-left space-y-1.5">
-                <h3 className="text-white font-display font-bold text-lg md:text-3xl tracking-tight drop-shadow-sm">
-                  {currentProduct.name}
-                </h3>
-              </div>
-            </div>
-            
-            <div className="absolute top-4 left-4 bg-brand-dark/95 text-white font-mono text-[9px] font-medium px-3 py-1.5 backdrop-blur-md tracking-wider uppercase rounded-full border border-white/10">
-              {currentProduct.category.replace("-", " ")}
-            </div>
           </div>
 
-          {/* Thumbnail Slides selection tray */}
-          <div className="p-4 bg-white border-t border-brand-dark/5 flex items-center justify-start gap-4 overflow-x-auto select-none">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-brand-dark/40 font-bold px-1 whitespace-nowrap">
-              Asset Media Slides
-            </span>
-            <div className="flex items-center gap-3">
+          {/* Thumbnail Switcher */}
+          {(currentProduct.videoPreview ||
+            getGalleryImages(currentProduct).length > 1) && (
+            <div className="mt-4 flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
               {currentProduct.videoPreview && (
                 <button
+                  type="button"
                   onClick={() => setActiveMediaType("video")}
-                  className={`relative h-14 w-24 sm:h-16 sm:w-28 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer shrink-0 ${
+                  className={`relative h-16 w-28 rounded-2xl overflow-hidden shrink-0 transition-all cursor-pointer border-2 ${
                     activeMediaType === "video"
-                      ? "border-brand-primary ring-2 ring-brand-primary/10 scale-102"
-                      : "border-transparent opacity-60 hover:opacity-100 hover:scale-102"
+                      ? "border-[#1D1D1F] opacity-100"
+                      : "border-transparent opacity-60 hover:opacity-100"
                   }`}
                 >
-                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center z-10 pointer-events-none">
-                    <Play className="w-5 h-5 text-white fill-white shadow-sm drop-shadow-md" />
+                  <div className="absolute inset-0 bg-black/25 flex items-center justify-center z-10">
+                    <Play className="w-4 h-4 text-white fill-white" />
                   </div>
                   <img
                     src={currentProduct.image || undefined}
-                    alt="Video Preview"
+                    alt="Video preview"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute bottom-1 right-1 bg-brand-dark/80 px-1 py-0.5 rounded text-[8px] font-mono font-bold text-white uppercase tracking-wider z-10">
-                    VID
-                  </div>
                 </button>
               )}
               {getGalleryImages(currentProduct).map((imgUrl, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => {
                     setActiveImage(imgUrl);
                     setActiveMediaType("image");
                   }}
-                  className={`relative h-14 w-24 sm:h-16 sm:w-28 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer shrink-0 ${
+                  className={`relative h-16 w-28 rounded-2xl overflow-hidden shrink-0 transition-all cursor-pointer border-2 ${
                     activeImage === imgUrl && activeMediaType === "image"
-                      ? "border-brand-primary ring-2 ring-brand-primary/10 scale-102"
-                      : "border-transparent opacity-60 hover:opacity-100 hover:scale-102"
+                      ? "border-[#1D1D1F] opacity-100"
+                      : "border-transparent opacity-60 hover:opacity-100"
                   }`}
                 >
                   <img
                     src={imgUrl || undefined}
-                    alt={`Slide ${idx + 1}`}
+                    alt={`Preview ${idx + 1}`}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-brand-dark/5 hover:bg-transparent transition-colors" />
-                  <div className="absolute bottom-1 right-1 bg-brand-dark/80 px-1 py-0.5 rounded text-[8px] font-mono font-bold text-white uppercase tracking-wider">
-                    #{idx + 1}
-                  </div>
                 </button>
               ))}
             </div>
-          </div>
+          )}
         </div>
 
-        {/* ========================================================
-            Mobile Phone View: Checkout Buy Option below Thumbnail
-           ======================================================== */}
-        <div className="block lg:hidden mb-8">
-          {renderCheckoutCard()}
-        </div>
+        {/* Mobile Purchase Panel */}
+        <div className="block lg:hidden mb-12">{renderCheckoutCard()}</div>
 
-        {/* =====================================
-            2. MASTER TWO-COLUMN GRID LAYOUT
-           ===================================== */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-start">
-          
-          {/* ================= LEFT MAIN COLUMN ================= */}
-          <div className="lg:col-span-7 xl:col-span-8 space-y-8">
-            
-            {/* Essential Metadata Box */}
-            <div className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-display font-semibold text-2xl sm:text-4xl text-brand-dark tracking-tight leading-tight">
-                  {currentProduct.name}
-                </h1>
-                
-                <div className="flex items-center space-x-1.5 font-mono text-xs text-brand-primary bg-brand-primary/5 px-3.5 py-1.5 rounded-full border border-brand-primary/10">
-                  <Download className="w-3.5 h-3.5 text-brand-primary" />
-                  <span className="font-semibold text-brand-primary">{approvedDownloads}+ Clean Downloads</span>
-                </div>
-              </div>
+        {/* Main Content + Sticky Purchase Column */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left Column */}
+          <div className="lg:col-span-7 xl:col-span-8 space-y-12">
+            {/* Title & Summary */}
+            <div className="space-y-4">
+              <p className="text-[13px] font-medium text-[#6E6E73] capitalize">
+                {currentProduct.category.replace(/-/g, " ")}
+              </p>
 
-              <p className="text-sm font-sans tracking-tight text-brand-dark/75 leading-relaxed font-medium">
+              <h1
+                className="font-display font-bold text-[#1D1D1F] tracking-[-0.035em] leading-[1.08] text-balance"
+                style={{ fontSize: "clamp(2rem, 4vw, 3.1rem)" }}
+              >
+                {currentProduct.name}
+              </h1>
+
+              <p className="text-[17px] leading-[1.6] text-[#6E6E73] max-w-[60ch]">
                 {formatDescription(currentProduct.description)}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-brand-dark/5 text-xs font-mono">
-                <div className="flex items-center text-brand-primary space-x-0.5">
-                  {[1, 2, 3, 4, 5].map((s) => {
-                    const avg = getDynamicRating();
-                    return (
-                      <Star 
-                        key={s} 
-                        className={`w-4 h-4 fill-current stroke-transparent ${
-                          s <= Math.round(avg) ? "text-brand-primary" : "text-brand-dark/10"
-                        }`} 
-                      />
-                    );
-                  })}
-                  <span className="font-bold text-brand-dark ml-1.5">
-                    {getDynamicRating() > 0 ? getDynamicRating().toFixed(1) : "0.0"}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 text-[13px] text-[#6E6E73]">
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className={`w-3.5 h-3.5 fill-current ${
+                        s <= Math.round(avgRating)
+                          ? "text-[#FC7301]"
+                          : "text-black/15"
+                      }`}
+                    />
+                  ))}
+                  <span className="font-semibold text-[#1D1D1F] ml-1 tabular-nums">
+                    {avgRating > 0 ? avgRating.toFixed(1) : "0.0"}
                   </span>
                 </div>
-                <span className="text-brand-dark/20">•</span>
-                <span className="text-brand-dark/50 underline font-medium">
-                  ({getDynamicReviewsCount()} verified {getDynamicReviewsCount() === 1 ? "rating" : "ratings"})
+                <span aria-hidden="true" className="text-zinc-300">
+                  ·
                 </span>
-                <span className="text-brand-dark/20">•</span>
-                <span className="text-brand-dark/50">By <strong className="text-brand-dark font-medium">Aniket Visuals</strong></span>
+                <span>
+                  {reviewsCount} {reviewsCount === 1 ? "review" : "reviews"}
+                </span>
+                <span aria-hidden="true" className="text-zinc-300">
+                  ·
+                </span>
+                <span>By Aniket Visuals</span>
               </div>
             </div>
 
-            {/* Editorial Product Description Block */}
-            <div className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-6">
-              <h2 className="font-display font-semibold text-lg text-brand-dark border-b border-brand-dark/10 pb-3 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-brand-primary shrink-0" />
-                <span>Product Description</span>
+            {/* Overview / Full Description */}
+            <div className="pt-10 border-t border-black/[0.08] space-y-4">
+              <h2 className="font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F]">
+                Overview
               </h2>
-              <div className="space-y-4 font-sans text-sm text-brand-dark/80 leading-relaxed font-normal whitespace-pre-wrap">
+              <p className="text-[15px] leading-[1.75] text-[#6E6E73] whitespace-pre-wrap max-w-[65ch]">
                 {currentProduct.fullDescription || currentProduct.description}
-              </div>
+              </p>
             </div>
 
-            {/* Perpetual Usage Rights Block */}
+            {/* Commercial Usage Rights */}
             {currentProduct.commercialRights && (
-              <div className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-4">
-                <h3 className="font-display font-semibold text-base text-brand-dark flex items-center space-x-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                  <span>Commercial Usage Rights</span>
-                </h3>
-                
-                <div className="space-y-2 text-xs sm:text-sm font-sans font-medium text-brand-dark/80">
-                  <div className="flex items-start space-x-3 bg-emerald-500/[0.02] border border-emerald-500/15 p-4 rounded-xl">
-                    <Check className="w-4.5 h-4.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-brand-dark/80 font-medium leading-relaxed">
-                      <strong>100% Royalty Free perpetual usage clearance:</strong> Use in monetize platforms including YouTube, Twitch, TikTok, Instagram, commercial advertisements, film displays, and indie broadcasts with no limitations or unexpected copyright claims.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-                     {/* Gumroad Frequently Asked Questions Accordion */}
-            {getActiveFaqs().length > 0 && (
-            <div className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-6">
-              <h3 className="font-display font-semibold text-base text-brand-dark border-b border-brand-dark/10 pb-3 flex items-center space-x-2">
-                <FaqIcon className="w-5 h-5 text-brand-primary" />
-                <span>Frequently Asked Questions</span>
-              </h3>
-
-              <div className="space-y-3.5">
-                {getActiveFaqs().map((faq, idx) => (
-                  <div 
-                    key={idx} 
-                    className="border border-brand-dark/5 rounded-xl overflow-hidden bg-brand-dark/[0.012]"
-                  >
-                    <button
-                      onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
-                      className="w-full px-5 py-4 flex items-center justify-between text-left text-xs font-mono font-bold uppercase tracking-wider text-brand-dark hover:bg-brand-dark/[0.03] transition-colors cursor-pointer"
-                    >
-                      <span>{faq.q}</span>
-                      <span className="text-brand-primary text-base ml-4 font-bold">
-                        {activeFaq === idx ? "−" : "+"}
-                      </span>
-                    </button>
-                    <AnimatePresence>
-                      {activeFaq === idx && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="px-5 pb-4 text-xs font-sans font-medium text-brand-dark/60 leading-relaxed border-t border-brand-dark/5 pt-2"
-                        >
-                          {faq.a}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                ))}
-              </div>
-            </div>
-            )}
-
-            {/* Verified Customer Reviews Grid */}
-            <div id="reviews" className="bg-white border border-brand-dark/5 p-6 sm:p-8 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-6 scroll-mt-24">
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-dark/10 pb-3">
-                <div className="space-y-0.5">
-                  <h3 className="font-display font-semibold text-base text-brand-dark flex items-center space-x-2">
-                    <MessageSquare className="w-5 h-5 text-brand-primary" />
-                    <span>Verified Editor Reviews</span>
+              <div className="pt-10 border-t border-black/[0.08] flex items-start gap-3.5">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="font-display font-semibold text-[16px] text-[#1D1D1F]">
+                    Commercial license included
                   </h3>
-                  <p className="text-[10px] font-mono text-brand-dark/40 font-medium">Real-time designer feedback hub</p>
+                  <p className="text-[14px] leading-relaxed text-[#6E6E73]">
+                    Royalty-free clearance for YouTube, Twitch, TikTok, Instagram,
+                    client projects, and commercial productions.
+                  </p>
                 </div>
-                
+              </div>
+            )}
+
+            {/* Product FAQs */}
+            {getActiveFaqs().length > 0 && (
+              <div className="pt-10 border-t border-black/[0.08] space-y-5">
+                <h2 className="font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F]">
+                  Questions
+                </h2>
+                <div className="border-t border-black/[0.08]">
+                  {getActiveFaqs().map((faq, idx) => (
+                    <div key={idx} className="border-b border-black/[0.08]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveFaq(activeFaq === idx ? null : idx)
+                        }
+                        className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer group"
+                      >
+                        <span className="font-medium text-[15px] text-[#1D1D1F] group-hover:text-[#FC7301] transition-colors">
+                          {faq.q}
+                        </span>
+                        <span className="shrink-0 text-[#6E6E73]">
+                          {activeFaq === idx ? (
+                            <Minus className="w-4 h-4" />
+                          ) : (
+                            <Plus className="w-4 h-4" />
+                          )}
+                        </span>
+                      </button>
+                      <AnimatePresence initial={false}>
+                        {activeFaq === idx && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: EASE_APPLE }}
+                            className="overflow-hidden"
+                          >
+                            <p className="pb-5 text-[14px] leading-relaxed text-[#6E6E73]">
+                              {faq.a}
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Reviews Section */}
+            <div
+              id="reviews"
+              className="pt-10 border-t border-black/[0.08] space-y-6 scroll-mt-24"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F]">
+                    Reviews
+                  </h2>
+                  <p className="text-[13px] text-[#6E6E73] mt-0.5 tabular-nums">
+                    {reviewsCount > 0
+                      ? `${avgRating.toFixed(1)} out of 5 from ${reviewsCount} ${
+                          reviewsCount === 1 ? "editor" : "editors"
+                        }`
+                      : "Share how this kit worked in your timeline."}
+                  </p>
+                </div>
+
                 <button
+                  type="button"
                   onClick={() => {
                     setShowReviewForm(!showReviewForm);
                     setReviewError("");
                   }}
-                  className="flex items-center justify-center space-x-1.5 bg-brand-dark text-white hover:bg-brand-primary text-[10px] font-mono tracking-wider font-bold uppercase px-4 py-2.5 rounded-xl transition-all select-none cursor-pointer duration-200"
+                  className="h-9 px-4 rounded-full bg-[#F5F5F7] hover:bg-black/[0.08] text-[13px] font-medium text-[#1D1D1F] transition-colors cursor-pointer"
                 >
-                  {showReviewForm ? (
-                    <>
-                      <X className="w-3.5 h-3.5" />
-                      <span>Close Control</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
-                      <span>Add your review</span>
-                    </>
-                  )}
+                  {showReviewForm ? "Cancel" : "Write a review"}
                 </button>
               </div>
 
-              {/* Dynamic Review Author / Verification Form */}
+              {/* Review Form */}
               <AnimatePresence>
                 {showReviewForm && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="overflow-hidden bg-brand-dark/[0.015] border border-brand-dark/5 rounded-2xl p-5 sm:p-6 mb-4 space-y-4"
+                    transition={{ duration: 0.22, ease: EASE_APPLE }}
+                    className="overflow-hidden"
                   >
-                    {!currentUser ? (
-                      <div className="space-y-4 text-center py-6">
-                        <div className="w-12 h-12 bg-brand-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                          <Lock className="w-5 h-5 text-brand-primary" />
+                    <div className="bg-[#F5F5F7] rounded-[22px] p-6">
+                      {!currentUser ? (
+                        <div className="text-center py-4 space-y-3">
+                          <p className="text-[15px] font-semibold text-[#1D1D1F]">
+                            Sign in to leave a review
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => navigate("/portal")}
+                            className="h-10 px-6 rounded-full bg-[#1D1D1F] hover:bg-[#FC7301] text-white text-[13px] font-medium transition-colors cursor-pointer"
+                          >
+                            Sign in
+                          </button>
                         </div>
-                        <h4 className="font-display font-bold text-sm text-brand-dark">Sign in Required</h4>
-                        <p className="text-xs font-medium text-brand-dark/40 max-w-sm mx-auto">
-                          Please sign in to write a review.
-                        </p>
-                        <button
-                          onClick={() => navigate("/portal")}
-                          className="bg-brand-dark text-white hover:bg-brand-primary px-6 py-2.5 rounded-xl font-mono text-[10px] uppercase font-bold tracking-wider transition-colors cursor-pointer inline-flex"
-                        >
-                          Sign In
-                        </button>
-                      </div>
-                    ) : (
-                      /* Authenticated Creative Feedback Builder */
-                      <form onSubmit={handleAddReview} className="space-y-4 text-left">
-                        <div className="flex items-center space-x-2.5 bg-emerald-500/[0.04] border border-emerald-500/15 p-3 rounded-xl text-[10px] font-mono uppercase tracking-wider font-bold text-emerald-800">
-                          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>Posting as {currentUser.displayName || currentUser.email}</span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {/* Interactive stars selectors */}
-                          <div className="space-y-1.5">
-                            <label className="block text-[10px] font-mono text-brand-dark/50 uppercase tracking-widest font-bold">
-                              Rating Levels
-                            </label>
-                            <div className="flex items-center space-x-1.5 h-[38px]">
+                      ) : (
+                        <form onSubmit={handleAddReview} className="space-y-4">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <p className="text-[13px] text-[#6E6E73]">
+                              Posting as{" "}
+                              <span className="font-medium text-[#1D1D1F]">
+                                {currentUser.displayName || currentUser.email}
+                              </span>
+                            </p>
+                            <div className="flex items-center gap-0.5">
                               {[1, 2, 3, 4, 5].map((val) => (
                                 <button
                                   key={val}
@@ -783,191 +826,180 @@ export default function ProductDetailPage({
                                     setNewRate(val);
                                     setReviewError("");
                                   }}
-                                  className="p-1 hover:scale-110 transition-transform cursor-pointer"
-                                  title={`${val} Stars`}
+                                  className="p-1 cursor-pointer transition-transform hover:scale-110"
+                                  aria-label={`Rate ${val} stars`}
                                 >
                                   <Star
-                                    className={`w-[18px] h-[18px] fill-current ${
-                                      val <= newRate ? "text-brand-primary" : "text-brand-dark/10"
+                                    className={`w-5 h-5 fill-current ${
+                                      val <= newRate
+                                        ? "text-[#FC7301]"
+                                        : "text-black/15"
                                     }`}
                                   />
                                 </button>
                               ))}
-                              <span className="text-[10px] font-mono font-bold text-brand-dark/40 ml-2">
-                                ({newRate} / 5)
-                              </span>
                             </div>
                           </div>
-                        </div>
 
-                        {/* Review script comments body */}
-                        <div className="space-y-1.5">
-                          <label className="block text-[10px] font-mono text-brand-dark/50 uppercase tracking-widest font-bold">
-                            Creative Feedback
-                          </label>
                           <textarea
                             rows={3}
-                            placeholder="Type your review (e.g. Incredible fidelity, perfectly optimized drag and drop overlays!)"
+                            placeholder="What did you like about this kit?"
                             value={newReview}
                             onChange={(e) => {
                               setNewReview(e.target.value);
                               setReviewError("");
                             }}
-                            className="w-full bg-white border border-brand-dark/15 pre-wrap px-4 py-3 rounded-xl text-xs placeholder-brand-dark/30 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary resize-none"
+                            className="w-full bg-white border border-black/[0.08] px-4 py-3 rounded-2xl text-[14px] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#FC7301]/30 focus:border-[#FC7301] resize-none"
                             required
                           />
-                        </div>
 
-                        {reviewError && (
-                          <p className="text-[10px] font-mono font-bold text-red-600 flex items-center space-x-1.5">
-                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-600" />
-                            <span>{reviewError}</span>
-                          </p>
-                        )}
+                          {reviewError && (
+                            <p className="text-[13px] text-red-600 font-medium">
+                              {reviewError}
+                            </p>
+                          )}
 
-                        <div className="flex items-center gap-2.5 pt-1">
-                          <button
-                            type="submit"
-                            className="flex-1 bg-brand-primary hover:bg-brand-dark text-white px-4 py-2.5 h-[38px] rounded-xl font-mono text-[10px] uppercase font-bold tracking-wider transition-all cursor-pointer"
-                          >
-                            Publish Verified Review
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowReviewForm(false);
-                            }}
-                            className="px-4 py-2.5 h-[38px] border border-brand-dark/10 hover:border-brand-dark hover:bg-brand-dark/5 rounded-xl text-brand-dark/70 text-[10px] font-mono uppercase tracking-wider font-bold transition-all shrink-0 cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </form>
-                    )}
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="submit"
+                              className="h-10 px-6 rounded-full bg-[#1D1D1F] hover:bg-[#FC7301] text-white text-[13px] font-medium transition-colors cursor-pointer"
+                            >
+                              Publish review
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowReviewForm(false)}
+                              className="h-10 px-4 rounded-full text-[13px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              <div className="space-y-4">
+              {/* Review List */}
+              <div className="divide-y divide-black/[0.08]">
                 {getActiveReviews().length === 0 ? (
-                  <div className="p-8 text-center border border-dashed border-brand-dark/15 rounded-2xl bg-brand-dark/[0.005] py-12 space-y-3">
-                    <div className="w-10 h-10 bg-brand-primary/10 rounded-full flex items-center justify-center mx-auto">
-                      <MessageSquare className="w-5 h-5 text-brand-primary" />
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="font-display font-bold text-sm text-brand-dark">No reviews published yet</h4>
-                      <p className="text-xs font-medium text-brand-dark/40 max-w-sm mx-auto leading-relaxed">
-                        Be the first verified customer to share your creative feedback and review this premium digital asset.
-                      </p>
-                    </div>
-                  </div>
+                  <p className="py-10 text-center text-[14px] text-[#6E6E73]">
+                    No reviews yet. Be the first to share your feedback.
+                  </p>
                 ) : (
                   getActiveReviews().map((rev, idx) => {
-                  const isCurrentUserReview = currentUser && rev.userId === currentUser.uid;
-                  const displayAuthor = rev.author || (isCurrentUserReview ? currentUser.displayName || "You" : "Verified Customer");
-                  const displayHandle = rev.handle;
-                  const hasGenericAvatar = rev.avatar === "https://res.cloudinary.com/df5rgwdng/image/upload/v1780754431/bd0c7c0d-f709-453d-9227-298947b772d9-modified_f3lhy1.png";
-                  
-                  const displayAvatar = isCurrentUserReview ? currentUser.photoURL : (hasGenericAvatar ? null : rev.avatar);
+                    const isCurrentUserReview =
+                      currentUser && rev.userId === currentUser.uid;
+                    const displayAuthor =
+                      rev.author ||
+                      (isCurrentUserReview
+                        ? currentUser.displayName || "You"
+                        : "Verified Customer");
+                    const displayHandle = rev.handle;
+                    const hasGenericAvatar =
+                      rev.avatar ===
+                      "https://res.cloudinary.com/df5rgwdng/image/upload/v1780754431/bd0c7c0d-f709-453d-9227-298947b772d9-modified_f3lhy1.png";
+                    const displayAvatar = isCurrentUserReview
+                      ? currentUser.photoURL
+                      : hasGenericAvatar
+                        ? null
+                        : rev.avatar;
 
-
-                  return (
-                    <div key={idx} className="p-5 bg-brand-dark/[0.015] border border-brand-dark/5 rounded-xl space-y-3 relative group">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSelectedProfile({ isOpen: true, userId: rev.userId, author: displayAuthor, handle: displayHandle, avatar: displayAvatar, isLoadingBio: true })}>
-                          {displayAvatar ? (
-                            <img 
-                              src={displayAvatar} 
-                              alt={displayAuthor} 
-                              referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-full border border-brand-dark/10 object-cover"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-brand-primary to-indigo-600 text-white font-sans font-black text-sm border border-brand-dark/10 shrink-0">
-                              {displayAuthor ? displayAuthor.charAt(0).toUpperCase() : "U"}
+                    return (
+                      <div key={rev.id || idx} className="py-6 space-y-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <button
+                            type="button"
+                            className="flex items-center gap-3 text-left cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() =>
+                              setSelectedProfile({
+                                isOpen: true,
+                                userId: rev.userId,
+                                author: displayAuthor,
+                                handle: displayHandle,
+                                avatar: displayAvatar,
+                                isLoadingBio: true,
+                              })
+                            }
+                          >
+                            {displayAvatar ? (
+                              <img
+                                src={displayAvatar}
+                                alt={displayAuthor}
+                                referrerPolicy="no-referrer"
+                                className="w-9 h-9 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center text-[13px] font-semibold shrink-0">
+                                {displayAuthor
+                                  ? displayAuthor.charAt(0).toUpperCase()
+                                  : "U"}
+                              </div>
+                            )}
+                            <div>
+                              <p className="text-[14px] font-semibold text-[#1D1D1F] leading-tight">
+                                {displayAuthor}
+                              </p>
+                              <p className="text-[12px] text-[#86868B] mt-0.5">
+                                {displayHandle} · {rev.date}
+                              </p>
                             </div>
-                          )}
-                          <div className="text-left leading-tight">
-                            <p className="text-xs font-bold text-brand-dark">{displayAuthor}</p>
-                            <p className="text-[10px] font-mono text-brand-dark/40 mt-0.5">{displayHandle}</p>
-                          </div>
-                        </div>
+                          </button>
 
-                        <div className="text-right flex flex-col items-end">
-                          <div className="flex items-center text-brand-primary text-xs tracking-tighter">
+                          <div className="flex items-center gap-0.5 shrink-0">
                             {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} className={`w-3.5 h-3.5 fill-current ${s <= rev.rate ? "text-brand-primary" : "text-black/10"}`} />
+                              <Star
+                                key={s}
+                                className={`w-3.5 h-3.5 fill-current ${
+                                  s <= rev.rate
+                                    ? "text-[#FC7301]"
+                                    : "text-black/15"
+                                }`}
+                              />
                             ))}
                           </div>
-                          <span className="text-[9px] font-mono text-brand-dark/40 mt-1 block">{rev.date}</span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs font-sans font-medium text-brand-dark/75 leading-relaxed italic">
-                        "{rev.review}"
-                      </p>
-                      
-                      <div className="flex items-center justify-between gap-4 pt-1">
-                        <div className="flex items-center space-x-1.5 text-[9px] font-mono font-bold text-emerald-700 bg-emerald-500/[0.08] border border-emerald-500/10 px-2.5 py-1 rounded-full w-max uppercase tracking-wider select-none">
-                          <Shield className="w-3 h-3 text-emerald-600" />
-                          <span>Verified Purchaser</span>
                         </div>
 
-                        {/* Owner Admin Mode Delete Action Button (Visible only when unlocked with 'Verified reviews' key) */}
-                        {currentUser?.uid === rev.userId && (
-                          <button
-                            onClick={() => handleDeleteReview(rev.id || idx.toString())}
-                            className="flex items-center space-x-1 hover:text-red-600 text-brand-dark/40 font-mono text-[9px] uppercase font-bold tracking-wider px-2 py-1 rounded-md hover:bg-red-500/10 transition-colors cursor-pointer select-none border border-transparent hover:border-red-500/10"
-                            title="Delete this item permanently"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>Remove</span>
-                          </button>
-                        )}
+                        <p className="text-[14px] leading-relaxed text-[#1D1D1F]/85">
+                          {rev.review}
+                        </p>
+
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="inline-flex items-center gap-1 text-[12px] text-emerald-700 font-medium">
+                            <Check className="w-3.5 h-3.5" />
+                            Verified
+                          </span>
+
+                          {currentUser?.uid === rev.userId && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDeleteReview(rev.id || idx.toString())
+                              }
+                              className="inline-flex items-center gap-1 text-[12px] text-[#86868B] hover:text-red-600 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
+                    );
                   })
                 )}
               </div>
             </div>
-
           </div>
 
-          {/* ================= RIGHT STICKY BILLING SIDEBAR ================= */}
-          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
-            
-            {/* Desktop Checkout Card (Hidden on phone view) */}
-            <div className="hidden lg:block">
-              {renderCheckoutCard()}
-            </div>
-
-            {/* General Metadata Info block */}
-            <div className="bg-white border border-brand-dark/5 p-6 rounded-2xl shadow-xl shadow-brand-dark/[0.02] text-left space-y-4">
-              <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-brand-dark border-b border-brand-dark/5 pb-2">
-                Asset Metadata Card
-              </h4>
-              
-              <div className="grid grid-cols-2 gap-4 font-mono text-[11px] text-brand-dark">
-                <div className="bg-brand-dark/[0.015] border border-brand-dark/5 p-2 rounded col-span-2">
-                  <span className="text-brand-dark/40 block text-[9px] uppercase tracking-wider">Weight:</span>
-                  <span className="font-semibold text-xs mt-0.5 block">{currentProduct.fileSize}</span>
-                </div>
-                <div className="bg-brand-dark/[0.015] border border-brand-dark/5 p-2 rounded col-span-2">
-                  <span className="text-brand-dark/40 block text-[9px] uppercase tracking-wider">Release Date:</span>
-                  <span className="font-semibold text-xs mt-0.5 block text-brand-primary">{currentProduct.releaseDate || "June 2, 2026"}</span>
-                </div>
-              </div>
-            </div>
-
+          {/* Right Sticky Purchase Column */}
+          <div className="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24">
+            {renderCheckoutCard()}
           </div>
-
         </div>
-
-
-
       </div>
 
+      {/* Reviewer Profile Modal */}
       <AnimatePresence>
         {selectedProfile?.isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -975,64 +1007,74 @@ export default function ProductDetailPage({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/30 backdrop-blur-md"
               onClick={() => setSelectedProfile(null)}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl p-8 overflow-hidden"
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18, ease: EASE_APPLE }}
+              className="relative w-full max-w-sm bg-white rounded-[28px] shadow-2xl p-8 z-10"
             >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-              
               <button
+                type="button"
                 onClick={() => setSelectedProfile(null)}
-                className="absolute top-4 right-4 text-brand-dark/40 hover:text-brand-dark hover:bg-black/5 p-2 rounded-full transition-colors z-10"
+                className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-[#6E6E73] hover:bg-[#F5F5F7] hover:text-[#1D1D1F] transition-colors cursor-pointer"
+                aria-label="Close profile"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
 
-              <div className="flex flex-col items-center text-center space-y-4 relative z-10">
-                <div className="relative">
-                  {selectedProfile.avatar ? (
-                    <img 
-                      src={selectedProfile.avatar} 
-                      alt={selectedProfile.author} 
-                      className="w-24 h-24 rounded-full object-cover shadow-lg border-4 border-white"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <div className="w-24 h-24 rounded-full shadow-lg border-4 border-white flex items-center justify-center bg-gradient-to-br from-brand-primary to-indigo-600 text-white font-sans font-black text-3xl">
-                      {selectedProfile.author ? selectedProfile.author.charAt(0).toUpperCase() : "U"}
-                    </div>
-                  )}
-                  <div className="absolute bottom-1 right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center" title="Verified Author">
-                    <ShieldCheck className="w-3 h-3 text-white" />
+              <div className="flex flex-col items-center text-center space-y-3">
+                {selectedProfile.avatar ? (
+                  <img
+                    src={selectedProfile.avatar}
+                    alt={selectedProfile.author}
+                    className="w-20 h-20 rounded-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-2xl">
+                    {selectedProfile.author
+                      ? selectedProfile.author.charAt(0).toUpperCase()
+                      : "U"}
                   </div>
+                )}
+
+                <div>
+                  <h3 className="font-display font-semibold text-[20px] text-[#1D1D1F]">
+                    {selectedProfile.author}
+                  </h3>
+                  <p className="text-[13px] text-[#6E6E73]">
+                    {selectedProfile.handle}
+                  </p>
                 </div>
-                
-                <div className="space-y-1">
-                  <h3 className="font-black text-xl text-brand-dark tracking-tight">{selectedProfile.author}</h3>
-                  <p className="font-mono text-xs font-bold text-brand-primary">{selectedProfile.handle}</p>
-                </div>
-                
-                <div className="pt-4 border-t border-black/5 w-full space-y-3 text-left">
-                   <div className="bg-brand-dark/[0.02] p-4 rounded-xl border border-black/5 space-y-1">
-                     <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-brand-dark/40">Bio</span>
-                     <p className="text-xs font-medium text-brand-dark/80">{selectedProfile.isLoadingBio ? "Loading bio..." : (selectedProfile.bio || "No bio available.")}</p>
-                   </div>
-                   <div className="bg-brand-dark/[0.02] p-4 rounded-xl border border-black/5 space-y-1">
-                     <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-brand-dark/40">Location</span>
-                     <p className="text-xs font-medium text-brand-dark/80">{selectedProfile.isLoadingBio ? "Loading location..." : (selectedProfile.location || "Unknown")}</p>
-                   </div>
+
+                <div className="pt-4 mt-2 border-t border-black/[0.08] w-full space-y-3 text-left text-[13px]">
+                  <div>
+                    <p className="text-[#86868B] text-[12px]">Bio</p>
+                    <p className="text-[#1D1D1F] mt-0.5">
+                      {selectedProfile.isLoadingBio
+                        ? "Loading..."
+                        : selectedProfile.bio || "No bio available."}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#86868B] text-[12px]">Location</p>
+                    <p className="text-[#1D1D1F] mt-0.5">
+                      {selectedProfile.isLoadingBio
+                        ? "Loading..."
+                        : selectedProfile.location || "Unknown"}
+                    </p>
+                  </div>
                 </div>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
       {/* Auth Required Modal */}
       <AuthRequiredModal
         isOpen={showAuthModal}
@@ -1044,7 +1086,7 @@ export default function ProductDetailPage({
           if (onOpenCheckout) {
             onOpenCheckout(currentProduct);
           } else {
-            navigate('/checkout');
+            navigate("/checkout");
           }
         }}
       />

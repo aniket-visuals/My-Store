@@ -2,17 +2,16 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Search,
-  ShoppingCart,
+  ShoppingBag,
   Menu,
   X,
   ArrowRight,
-  Sparkles,
   User,
   Check,
-  Download,
   Heart,
   Package,
   Settings,
+  ChevronDown,
 } from "lucide-react";
 import { Product } from "../types";
 import { useProducts } from "../hooks/useProducts";
@@ -33,6 +32,8 @@ interface NavbarProps {
   onOpenCheckout?: () => void;
 }
 
+const EASE_APPLE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 export default function Navbar({
   cart,
   removeFromCart,
@@ -41,7 +42,7 @@ export default function Navbar({
   scrollToSection,
   isLoggedIn,
   userEmail,
-  onOpenCheckout
+  onOpenCheckout,
 }: NavbarProps) {
   const { products: PRODUCTS_DATA } = useProducts();
   const navigate = useNavigate();
@@ -49,14 +50,13 @@ export default function Navbar({
   const [searchQuery, setSearchQuery] = useState("");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isGetStartedOpen, setIsGetStartedOpen] = useState(false);
-  const [copiedKit, setCopiedKit] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState<string>(
-    auth.currentUser?.displayName || (userEmail ? userEmail.split("@")[0] : "Aniket Visuals")
+    auth.currentUser?.displayName || (userEmail ? userEmail.split("@")[0] : "Account")
   );
   const [isAdminUser, setIsAdminUser] = useState<boolean>(
-    userEmail === "aniketrajcargal123@gmail.com" || auth.currentUser?.email === "aniketrajcargal123@gmail.com"
+    userEmail === "aniketrajcargal123@gmail.com" ||
+      auth.currentUser?.email === "aniketrajcargal123@gmail.com"
   );
 
   useEffect(() => {
@@ -66,14 +66,16 @@ export default function Navbar({
       const current = auth.currentUser;
       if (!current?.uid) {
         if (isMounted) {
-          setProfileName(userEmail ? userEmail.split("@")[0] : "Aniket Visuals");
+          setProfileName(userEmail ? userEmail.split("@")[0] : "Account");
           setIsAdminUser(userEmail === "aniketrajcargal123@gmail.com");
         }
         return;
       }
 
-      // Check admin status
-      if (current.email === "aniketrajcargal123@gmail.com" || userEmail === "aniketrajcargal123@gmail.com") {
+      if (
+        current.email === "aniketrajcargal123@gmail.com" ||
+        userEmail === "aniketrajcargal123@gmail.com"
+      ) {
         if (isMounted) setIsAdminUser(true);
       } else {
         try {
@@ -87,11 +89,13 @@ export default function Navbar({
       try {
         const p = await getUserProfile(current.uid);
         if (isMounted && p) {
-          setProfileName(p.displayName || current.displayName || current.email?.split("@")[0] || "Aniket Visuals");
+          setProfileName(
+            p.displayName || current.displayName || current.email?.split("@")[0] || "Account"
+          );
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
-          setProfileName(current.displayName || current.email?.split("@")[0] || "Aniket Visuals");
+          setProfileName(current.displayName || current.email?.split("@")[0] || "Account");
         }
       }
     };
@@ -108,7 +112,6 @@ export default function Navbar({
     };
   }, [isLoggedIn, userEmail, auth.currentUser?.uid]);
 
-  // Close profile dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -124,30 +127,34 @@ export default function Navbar({
     };
   }, [isProfileOpen]);
 
-  const getUserAvatarUrl = () => {
-    return auth.currentUser?.photoURL || null;
-  };
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsSearchOpen(false);
+        setIsCartOpen(false);
+        setIsMobileMenuOpen(false);
+        setIsProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
+
+  const getUserAvatarUrl = () => auth.currentUser?.photoURL || null;
 
   const getInitials = () => {
-    const name = profileName || auth.currentUser?.displayName || userEmail || "My Account";
+    const name = profileName || auth.currentUser?.displayName || userEmail || "A";
     return name.charAt(0).toUpperCase();
   };
 
-  // Filter products based on search query
   const filteredProducts = searchQuery.trim()
     ? PRODUCTS_DATA.filter(
         (p) =>
           p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          p.description.toLowerCase().includes(searchQuery.toLowerCase()),
+          p.description.toLowerCase().includes(searchQuery.toLowerCase())
       )
-    : PRODUCTS_DATA.slice(0, 3); // Quick suggestions
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText("https://aniketvisuals.com/free-starter-kit");
-    setCopiedKit(true);
-    setTimeout(() => setCopiedKit(false), 2000);
-  };
+    : PRODUCTS_DATA.slice(0, 4);
 
   const handleCheckout = () => {
     setIsCartOpen(false);
@@ -158,327 +165,330 @@ export default function Navbar({
     }
   };
 
+  const cartSubtotal = cart.reduce((total, p) => total + p.price, 0);
+
   return (
     <>
-      <header className="sticky top-6 z-40 w-full flex justify-center px-4 transition-all duration-300">
-        <div className="w-full max-w-5xl bg-white/80 backdrop-blur-xl border border-[#E4E4E7]/80 shadow-[0_8px_40px_rgb(0,0,0,0.06)] rounded-full h-16 px-6 lg:px-8 flex items-center justify-between">
-          {/* Brand Logo */}
+      <header className="sticky top-0 z-40 w-full h-14 bg-white/80 backdrop-blur-2xl saturate-150 border-b border-black/[0.07]">
+        <div className="max-w-6xl mx-auto h-full px-5 sm:px-6 flex items-center justify-between gap-8">
+          {/* Zone 1: Brand mark */}
           <button
+            type="button"
             onClick={() => scrollToSection("hero")}
-            className="flex items-center space-x-2.5 group cursor-pointer shrink-0"
+            className="flex items-center gap-2.5 group cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FC7301] rounded-lg"
           >
-            <div className="w-11 h-11 flex items-center justify-center shrink-0 relative rounded-md">
-              <img
-                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
-                alt="Editors Hub Logo"
-                className="w-full h-full object-contain origin-center group-hover:scale-105 transition-transform duration-300"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center hidden sm:flex">
-              <span className="font-display font-bold tracking-tight text-[15px] text-black leading-none">
-                Editors Hub
-              </span>
-            </div>
+            <img
+              src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
+              alt="Editors Hub Logo"
+              className="w-9 h-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+              referrerPolicy="no-referrer"
+            />
+            <span className="hidden sm:inline font-display font-semibold tracking-[-0.02em] text-[15px] text-[#1D1D1F] whitespace-nowrap shrink-0">
+              Editors Hub
+            </span>
           </button>
 
-          {/* Desktop Navigation - Centered Pill Style */}
-          <nav className="hidden md:flex items-center space-x-0.5 lg:space-x-1 absolute left-1/2 -translate-x-1/2">
+          {/* Zone 2: Clean typographic navigation links */}
+          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#1D1D1F]/70">
             <button
+              type="button"
               onClick={() => scrollToSection("hero")}
-              className="text-[13px] lg:text-sm font-medium text-[#71717A] hover:text-black hover:bg-black/5 px-3 lg:px-4 py-2 rounded-full transition-all cursor-pointer"
+              className="hover:text-[#1D1D1F] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Home
             </button>
             <button
+              type="button"
               onClick={() => scrollToSection("shop")}
-              className="text-[13px] lg:text-sm font-medium text-[#71717A] hover:text-black hover:bg-black/5 px-3 lg:px-4 py-2 rounded-full transition-all cursor-pointer"
+              className="hover:text-[#1D1D1F] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Shop
             </button>
             <button
-              onClick={() => scrollToSection("why-us")}
-              className="text-[13px] lg:text-sm font-medium text-[#71717A] hover:text-black hover:bg-black/5 px-3 lg:px-4 py-2 rounded-full transition-all cursor-pointer"
+              type="button"
+              onClick={() => navigate("/about")}
+              className="hover:text-[#1D1D1F] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               About
             </button>
             <button
+              type="button"
               onClick={() => scrollToSection("faq")}
-              className="text-[13px] lg:text-sm font-medium text-[#71717A] hover:text-black hover:bg-black/5 px-3 lg:px-4 py-2 rounded-full transition-all cursor-pointer"
+              className="hover:text-[#1D1D1F] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               FAQ
             </button>
+            <button
+              type="button"
+              onClick={() => navigate("/contact")}
+              className="hover:text-[#1D1D1F] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Support
+            </button>
           </nav>
 
-        {/* Action Controls */}
-        <div className="flex items-center space-x-4">
-          {/* Spotlight Search Toggle */}
-          <button
-            onClick={() => setIsSearchOpen(true)}
-            className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-black/5 transition-colors text-black/80"
-            title="Search assets"
-          >
-            <Search className="w-5 h-5 stroke-[1.8]" />
-          </button>
-
-          {/* Account Portal Sign In / Account status with LinkedIn-style dropdown popup */}
-          {isLoggedIn ? (
-            <div className="relative profile-dropdown-container">
-              <button
-                onClick={() => setIsProfileOpen(!isProfileOpen)}
-                className="hidden md:flex items-center space-x-2 border border-black/10 text-black/80 hover:bg-black/5 text-xs font-semibold pl-2 pr-4 py-1.5 rounded-full transition-all cursor-pointer"
-              >
-                {getUserAvatarUrl() ? (
-                  <img
-                    src={getUserAvatarUrl()!}
-                    alt="Profile"
-                    className="w-6 h-6 rounded-full object-cover border border-black/5"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-primary to-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
-                    {getInitials()}
-                  </div>
-                )}
-                <span className="max-w-[120px] truncate">
-                  {profileName || auth.currentUser?.displayName || auth.currentUser?.email?.split("@")[0] || "My Account"}
-                </span>
-                <span
-                  className="text-[9px] text-black/40 transition-transform duration-200"
-                  style={{
-                    transform: isProfileOpen ? "rotate(180deg)" : "none",
-                  }}
-                >
-                  ▼
-                </span>
-              </button>
-
-              <AnimatePresence>
-                {isProfileOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                    className="absolute right-0 mt-3.5 w-[330px] sm:w-[350px] bg-white rounded-[26px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.18)] border border-black/10 p-5 text-left z-50 font-sans"
-                  >
-                    {/* Top triangle pointer notch */}
-                    <div className="absolute -top-2 right-14 w-4 h-4 bg-white border-t border-l border-black/10 transform rotate-45 z-10 rounded-tl-[2px]" />
-
-                    {/* Header Profile Section */}
-                    <div className="flex items-center space-x-3.5 relative z-20">
-                      {getUserAvatarUrl() ? (
-                        <img
-                          src={getUserAvatarUrl()!}
-                          alt="Profile Avatar"
-                          className="w-14 h-14 rounded-full object-cover bg-black/5 border border-black/10 shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <div className="w-14 h-14 rounded-full bg-[#111111] border border-black/10 flex items-center justify-center shrink-0 shadow-sm relative overflow-hidden">
-                          {/* Signature Gold A with Star */}
-                          <svg viewBox="0 0 100 100" className="w-9 h-9" fill="none">
-                            <path
-                              d="M28 78L48 24H52L72 78H59L54 62H42L45 53H51L48 40L37 78H28Z"
-                              fill="#F5A623"
-                            />
-                            <path
-                              d="M66 22L67.5 27.5L73 29L67.5 30.5L66 36L64.5 30.5L59 29L64.5 27.5L66 22Z"
-                              fill="#F5A623"
-                            />
-                          </svg>
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-bold text-lg text-black truncate leading-snug tracking-tight">
-                          {profileName ||
-                            auth.currentUser?.displayName ||
-                            (userEmail ? userEmail.split("@")[0] : "Aniket Visuals")}
-                        </h4>
-                        <p className="text-sm font-medium text-slate-500 leading-tight mt-0.5">
-                          {isAdminUser ? "Admin" : "Member"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* 2x2 Grid of Actions matching design */}
-                    <div className="grid grid-cols-2 gap-3 mt-5 relative z-20">
-                      {/* Profile */}
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          navigate("/portal");
-                        }}
-                        className="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 active:bg-slate-100 rounded-2xl py-3.5 px-4 flex items-center gap-3 transition-all cursor-pointer group text-left"
-                      >
-                        <User className="w-5 h-5 text-black shrink-0 stroke-[1.8]" />
-                        <span className="text-sm font-semibold text-black">Profile</span>
-                      </button>
-
-                      {/* My Orders (Highlighted in orange accent as shown in design) */}
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          navigate("/portal", { state: { tab: "orders" } });
-                        }}
-                        className="bg-[#fff8f2] border border-[#ff8833]/70 hover:bg-[#fff2e6] active:bg-[#ffeade] rounded-2xl py-3.5 px-4 flex items-center gap-3 transition-all cursor-pointer group text-left shadow-xs"
-                      >
-                        <Package className="w-5 h-5 text-[#ff6600] shrink-0 stroke-[1.8]" />
-                        <span className="text-sm font-semibold text-[#ff6600]">My Orders</span>
-                      </button>
-
-                      {/* Wishlist */}
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          navigate("/portal", { state: { tab: "wishlist" } });
-                        }}
-                        className="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 active:bg-slate-100 rounded-2xl py-3.5 px-4 flex items-center gap-3 transition-all cursor-pointer group text-left"
-                      >
-                        <Heart className="w-5 h-5 text-black shrink-0 stroke-[1.8]" />
-                        <span className="text-sm font-semibold text-black">Wishlist</span>
-                      </button>
-
-                      {/* Settings */}
-                      <button
-                        onClick={() => {
-                          setIsProfileOpen(false);
-                          navigate("/portal", { state: { tab: "settings" } });
-                        }}
-                        className="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 active:bg-slate-100 rounded-2xl py-3.5 px-4 flex items-center gap-3 transition-all cursor-pointer group text-left"
-                      >
-                        <Settings className="w-5 h-5 text-black shrink-0 stroke-[1.8]" />
-                        <span className="text-sm font-semibold text-black">Settings</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ) : (
+          {/* Zone 3: Minimal Utility Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
-              onClick={() => navigate("/portal")}
-              className="hidden md:flex items-center space-x-2 border border-black/10 text-black/80 hover:bg-black/5 text-xs font-semibold px-4 py-2.5 rounded-full transition-all cursor-pointer"
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#1D1D1F]/80 hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+              aria-label="Search assets"
+              title="Search assets"
             >
-              <User className="w-4 h-4 text-black/60" />
-              <span>Login</span>
+              <Search className="w-[17px] h-[17px] stroke-[1.8]" />
             </button>
-          )}
 
-          {/* Mobile Menu Icon */}
-          <button
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="md:hidden w-10 h-10 rounded-full flex items-center justify-center hover:bg-black/5 transition-colors text-black"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#1D1D1F]/80 hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+              aria-label={`Shopping bag (${cart.length} items)`}
+              title="Shopping bag"
+            >
+              <ShoppingBag className="w-[17px] h-[17px] stroke-[1.8]" />
+              {cart.length > 0 && (
+                <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#1D1D1F] text-white text-[10px] font-semibold leading-none flex items-center justify-center tabular-nums">
+                  {cart.length}
+                </span>
+              )}
+            </button>
+
+            {isLoggedIn ? (
+              <div className="relative profile-dropdown-container hidden md:block ml-1">
+                <button
+                  type="button"
+                  onClick={() => setIsProfileOpen(!isProfileOpen)}
+                  className="flex items-center gap-2 h-8 pl-1 pr-2.5 rounded-full border border-black/[0.09] bg-white hover:bg-[#F5F5F7] text-[13px] font-medium text-[#1D1D1F] transition-colors cursor-pointer"
+                >
+                  {getUserAvatarUrl() ? (
+                    <img
+                      src={getUserAvatarUrl()!}
+                      alt="Profile"
+                      className="w-6 h-6 rounded-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="w-6 h-6 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center text-[11px] font-semibold">
+                      {getInitials()}
+                    </span>
+                  )}
+                  <span className="max-w-[100px] truncate">{profileName}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#86868B] transition-transform duration-200 ${
+                      isProfileOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {isProfileOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.16, ease: EASE_APPLE }}
+                      className="absolute right-0 mt-2.5 w-[280px] bg-white/95 backdrop-blur-2xl rounded-2xl shadow-[0_18px_48px_-12px_rgba(0,0,0,0.16)] border border-black/[0.08] p-3 text-left z-50"
+                    >
+                      <div className="flex items-center gap-3 px-2.5 py-2.5 border-b border-black/[0.06] mb-1.5">
+                        {getUserAvatarUrl() ? (
+                          <img
+                            src={getUserAvatarUrl()!}
+                            alt="Profile Avatar"
+                            className="w-10 h-10 rounded-full object-cover shrink-0"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm shrink-0">
+                            {getInitials()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-[14px] text-[#1D1D1F] truncate">
+                            {profileName}
+                          </p>
+                          <p className="text-[12px] text-[#6E6E73] truncate">
+                            {isAdminUser ? "Administrator" : "Member"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            navigate("/portal");
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
+                        >
+                          <User className="w-4 h-4 text-[#6E6E73]" />
+                          <span>Profile</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            navigate("/portal", { state: { tab: "orders" } });
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
+                        >
+                          <Package className="w-4 h-4 text-[#FC7301]" />
+                          <span>My Orders</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            navigate("/portal", { state: { tab: "wishlist" } });
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
+                        >
+                          <Heart className="w-4 h-4 text-[#6E6E73]" />
+                          <span>Wishlist</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileOpen(false);
+                            navigate("/portal", { state: { tab: "settings" } });
+                          }}
+                          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
+                        >
+                          <Settings className="w-4 h-4 text-[#6E6E73]" />
+                          <span>Settings</span>
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/portal")}
+                className="hidden md:inline-flex items-center justify-center ml-1 h-8 px-4 rounded-full bg-[#1D1D1F] text-white text-[13px] font-medium hover:bg-[#FC7301] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Sign in
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="md:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.04] transition-colors text-[#1D1D1F] cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5 stroke-[1.8]" />
+            </button>
+          </div>
         </div>
-      </div>
       </header>
 
-      {/* --- MODALS & DRAWER REVIEWS --- */}
-
-      {/* SEARCH SPOTLIGHT OVERLAY */}
+      {/* Search Spotlight Overlay */}
       <AnimatePresence>
         {isSearchOpen && (
-          <div className="fixed inset-0 z-[100] flex items-start justify-center pt-24 px-4">
+          <div className="fixed inset-0 z-[100] flex items-start justify-center pt-20 sm:pt-24 px-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSearchOpen(false)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/30 backdrop-blur-md"
             />
 
             <motion.div
-              initial={{ scale: 0.95, y: -20, opacity: 0 }}
+              initial={{ scale: 0.97, y: -12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.95, y: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-black/5 overflow-hidden"
+              exit={{ scale: 0.97, y: -12, opacity: 0 }}
+              transition={{ duration: 0.2, ease: EASE_APPLE }}
+              className="relative w-full max-w-xl bg-white rounded-[22px] shadow-[0_24px_80px_-16px_rgba(0,0,0,0.22)] border border-black/[0.06] overflow-hidden"
             >
-              <div className="flex items-center px-5 border-b border-black/5 h-16">
-                <Search className="w-5 h-5 text-black/40 mr-3 shrink-0" />
+              <div className="flex items-center px-5 h-14 border-b border-black/[0.06]">
+                <Search className="w-4 h-4 text-[#86868B] mr-3 shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search Premiere LUTs, After Effects, Sound Rises..."
+                  placeholder="Search LUTs, plugins, templates, SFX..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent border-none text-black placeholder-black/30 outline-none text-base"
+                  className="w-full bg-transparent border-none text-[#1D1D1F] placeholder-[#86868B] outline-none text-[15px]"
                   autoFocus
                 />
                 <button
+                  type="button"
                   onClick={() => setIsSearchOpen(false)}
-                  className="text-xs bg-black/5 px-2.5 py-1.5 rounded-md text-black/60 hover:bg-black/10"
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[#86868B] hover:bg-[#F5F5F7] hover:text-[#1D1D1F] transition-colors cursor-pointer"
+                  aria-label="Close search"
                 >
-                  ESC
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-4 max-h-[360px] overflow-y-auto">
-                <p className="text-[10px] text-black/40 font-mono uppercase tracking-wider mb-3 px-2">
-                  {searchQuery ? "Search Results" : "Top Assets Today"}
+              <div className="p-3 max-h-[360px] overflow-y-auto">
+                <p className="text-[12px] font-medium text-[#86868B] px-3 py-1.5">
+                  {searchQuery ? "Results" : "Popular kits"}
                 </p>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {filteredProducts.map((product) => (
-                    <div
+                    <button
                       key={product.id}
+                      type="button"
                       onClick={() => {
                         setIsSearchOpen(false);
                         openProductPreview(product);
                       }}
-                      className="flex items-center justify-between p-2 rounded-xl hover:bg-black/5 transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-[#F5F5F7] transition-colors cursor-pointer text-left"
                     >
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <img
                           src={product.image || undefined}
                           alt={product.name}
-                          className="w-10 h-10 rounded-lg object-cover bg-black/5"
+                          referrerPolicy="no-referrer"
+                          className="w-11 h-11 rounded-xl object-cover bg-[#F5F5F7] shrink-0"
                         />
-                        <div>
-                          <p className="text-sm font-semibold text-black leading-tight">
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[#1D1D1F] truncate">
                             {product.name}
                           </p>
-                          <p className="text-[11px] text-black/50 mt-0.5">
-                            {product.fileType} • {product.fileSize}
+                          <p className="text-[12px] text-[#6E6E73] truncate">
+                            {product.category.replace(/-/g, " ")}
+                            {product.fileSize ? ` · ${product.fileSize}` : ""}
                           </p>
                         </div>
                       </div>
-                      <span className={`text-xs font-semibold px-3 py-1 rounded-full bg-brand-bg border border-black/5 ${product.price === 0 ? "text-emerald-600 font-bold" : ""}`}>
-                        {product.price === 0 ? "FREE" : `$${product.price}`}
+                      <span
+                        className={`text-[13px] font-semibold tabular-nums shrink-0 ${
+                          product.price === 0 ? "text-emerald-600" : "text-[#1D1D1F]"
+                        }`}
+                      >
+                        {product.price === 0 ? "Free" : `$${product.price}`}
                       </span>
-                    </div>
+                    </button>
                   ))}
 
                   {filteredProducts.length === 0 && (
-                    <div className="text-center py-8">
-                      <p className="text-sm text-black/50">
-                        No assets match "{searchQuery}"
+                    <div className="text-center py-10">
+                      <p className="text-[14px] text-[#6E6E73]">
+                        No assets match “{searchQuery}”
                       </p>
                       <button
+                        type="button"
                         onClick={() => setSearchQuery("")}
-                        className="text-xs text-black font-semibold mt-2 underline"
+                        className="text-[13px] text-[#FC7301] font-medium mt-2 hover:underline cursor-pointer"
                       >
-                        Reset search filter
+                        Clear search
                       </button>
                     </div>
                   )}
                 </div>
-              </div>
-
-              <div className="py-3 px-5 border-t border-black/5 bg-brand-bg flex justify-between items-center text-xs text-black/50">
-                <span>
-                  Select an asset to view quick file details & play preview
-                </span>
-                <span className="font-mono">Editors Hub v1.0.4</span>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* SHOPPING CART DRAWER */}
+      {/* Shopping Bag Drawer */}
       <AnimatePresence>
         {isCartOpen && (
           <div className="fixed inset-0 z-[100] flex justify-end">
@@ -487,82 +497,87 @@ export default function Navbar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsCartOpen(false)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             />
 
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: 0.3 }}
+              transition={{ duration: 0.3, ease: EASE_APPLE }}
               className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10"
             >
-              <div className="h-20 border-b border-black/5 px-6 flex items-center justify-between">
-                <div className="flex items-center space-x-2.5">
-                  <ShoppingCart className="w-5 h-5 text-black" />
-                  <span className="font-display font-bold text-lg text-black">
-                    Your Cart
+              <div className="h-16 border-b border-black/[0.07] px-6 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="font-display font-semibold text-[18px] tracking-[-0.02em] text-[#1D1D1F]">
+                    Bag
                   </span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-black/5 font-mono">
-                    {cart.length}
+                  <span className="text-[13px] text-[#86868B] tabular-nums">
+                    ({cart.length})
                   </span>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsCartOpen(false)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 text-black"
+                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#F5F5F7] text-[#1D1D1F] transition-colors cursor-pointer"
+                  aria-label="Close bag"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto px-6 py-5 divide-y divide-black/[0.06]">
                 {cart.length === 0 ? (
-                  <div className="text-center py-20">
-                    <div className="w-12 h-12 rounded-full bg-brand-bg flex items-center justify-center mx-auto mb-4 border border-black/5">
-                      <ShoppingCart className="w-6 h-6 text-black/40" />
+                  <div className="text-center py-24">
+                    <div className="w-12 h-12 rounded-full bg-[#F5F5F7] flex items-center justify-center mx-auto mb-4">
+                      <ShoppingBag className="w-5 h-5 text-[#6E6E73]" />
                     </div>
-                    <p className="text-sm font-semibold text-black">
-                      Your cart is empty
+                    <p className="text-[16px] font-semibold text-[#1D1D1F]">
+                      Your bag is empty
                     </p>
-                    <p className="text-xs text-black/50 mt-1 max-w-[200px] mx-auto">
-                      Explore our premium marketplace assets and speed up your
-                      workflow today.
+                    <p className="text-[14px] text-[#6E6E73] mt-1 max-w-[240px] mx-auto leading-relaxed">
+                      Explore curated scripts, LUTs, and templates for your next edit.
                     </p>
                     <button
+                      type="button"
                       onClick={() => {
                         setIsCartOpen(false);
                         scrollToSection("shop");
                       }}
-                      className="mt-6 text-xs font-semibold uppercase tracking-wider bg-brand-primary text-white px-6 py-2.5 rounded-full hover:bg-brand-accent"
+                      className="mt-6 text-[14px] font-medium bg-[#1D1D1F] text-white px-6 py-2.5 rounded-full hover:bg-[#FC7301] transition-colors cursor-pointer"
                     >
-                      Shop Assets Now
+                      Browse kits
                     </button>
                   </div>
                 ) : (
                   cart.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-start space-x-4 p-3 rounded-xl border border-black/5 hover:border-black/10 transition-all group"
-                    >
+                    <div key={item.id} className="flex items-start gap-4 py-4">
                       <img
                         src={item.image || undefined}
                         alt={item.name}
-                        className="w-16 h-16 rounded-lg object-cover bg-black/5 shrink-0"
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-16 rounded-2xl object-cover bg-[#F5F5F7] shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-black leading-snug truncate">
+                        <p className="text-[14px] font-semibold text-[#1D1D1F] leading-snug truncate">
                           {item.name}
                         </p>
-                        <p className="text-[11px] text-black/40 font-mono mt-0.5">
-                          {item.fileType} • {item.fileSize}
+                        <p className="text-[12px] text-[#6E6E73] mt-0.5">
+                          {item.fileType}
+                          {item.fileSize ? ` · ${item.fileSize}` : ""}
                         </p>
-                        <div className="flex items-center justify-between mt-2">
-                          <span className={`text-sm font-semibold ${item.price === 0 ? "text-emerald-600 font-bold" : ""}`}>
-                            {item.price === 0 ? "FREE" : `$${item.price}`}
+                        <div className="flex items-center justify-between mt-2.5">
+                          <span
+                            className={`text-[14px] font-semibold tabular-nums ${
+                              item.price === 0 ? "text-emerald-600" : "text-[#1D1D1F]"
+                            }`}
+                          >
+                            {item.price === 0 ? "Free" : `$${item.price}`}
                           </span>
                           <button
+                            type="button"
                             onClick={() => removeFromCart(item.id)}
-                            className="text-xs text-brand-accent hover:underline font-mono"
+                            className="text-[12px] font-medium text-[#6E6E73] hover:text-[#EC4203] transition-colors cursor-pointer"
                           >
                             Remove
                           </button>
@@ -574,25 +589,23 @@ export default function Navbar({
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-black/10 bg-brand-bg p-6 space-y-4">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-black/60">Subtotal</span>
-                    <span className="font-bold text-black text-lg">
-                      {cart.reduce((total, p) => total + p.price, 0) === 0
-                        ? "FREE"
-                        : `$${cart.reduce((total, p) => total + p.price, 0)}`}
+                <div className="border-t border-black/[0.07] bg-[#F5F5F7] p-6 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] text-[#6E6E73]">Subtotal</span>
+                    <span className="font-display font-semibold text-[#1D1D1F] text-[19px] tabular-nums">
+                      {cartSubtotal === 0 ? "Free" : `$${cartSubtotal}`}
                     </span>
                   </div>
-                  <div className="text-[11px] text-black/50 text-center flex items-center justify-center gap-1.5 font-mono">
-                    <Check className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                    Instant file download triggers upon payment complete
-                  </div>
-
+                  <p className="text-[12px] text-[#6E6E73] flex items-center justify-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Instant digital download after approval</span>
+                  </p>
                   <button
+                    type="button"
                     onClick={handleCheckout}
-                    className="w-full bg-brand-primary text-white py-3.5 rounded-full font-semibold hover:bg-brand-accent transition-colors flex items-center justify-center space-x-2.5 cursor-pointer shadow-md"
+                    className="w-full h-12 bg-[#1D1D1F] text-white rounded-full text-[15px] font-medium hover:bg-[#FC7301] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Complete Checkout</span>
+                    <span>Checkout</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -602,7 +615,7 @@ export default function Navbar({
         )}
       </AnimatePresence>
 
-      {/* MOBILE EXPANDED MENU DRAWER */}
+      {/* Mobile Menu Drawer */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <div className="fixed inset-0 z-[100] md:hidden flex justify-end">
@@ -611,189 +624,126 @@ export default function Navbar({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             />
 
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "tween", duration: 0.25 }}
-              className="relative w-72 bg-white h-full flex flex-col z-10"
+              transition={{ duration: 0.25, ease: EASE_APPLE }}
+              className="relative w-72 bg-white h-full flex flex-col z-10 shadow-2xl"
             >
-              <div className="h-20 border-b border-black/5 px-6 flex items-center justify-between">
-                <span className="font-display font-bold text-lg text-black">
-                  Menu Navigation
+              <div className="h-14 border-b border-black/[0.07] px-6 flex items-center justify-between">
+                <span className="font-display font-semibold text-[15px] text-[#1D1D1F]">
+                  Editors Hub
                 </span>
                 <button
+                  type="button"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5 text-black"
+                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#F5F5F7] text-[#1D1D1F]"
+                  aria-label="Close menu"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex-1 px-6 py-8 space-y-6 flex flex-col">
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    scrollToSection("hero");
-                  }}
-                  className="text-left font-display font-bold text-xl text-black hover:opacity-75 transition-opacity"
-                >
-                  Home
-                </button>
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    scrollToSection("shop");
-                  }}
-                  className="text-left font-display font-bold text-xl text-black hover:opacity-75 transition-opacity"
-                >
-                  Shop Assets
-                </button>
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    scrollToSection("why-us");
-                  }}
-                  className="text-left font-display font-bold text-xl text-black hover:opacity-75 transition-opacity"
-                >
-                  About Studio
-                </button>
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    scrollToSection("faq");
-                  }}
-                  className="text-left font-display font-bold text-xl text-black hover:opacity-75 transition-opacity"
-                >
-                  FAQ
-                </button>
+              <div className="flex-1 px-6 py-8 flex flex-col">
+                <div className="space-y-5 flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      scrollToSection("hero");
+                    }}
+                    className="text-left font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F] hover:text-[#FC7301] transition-colors"
+                  >
+                    Home
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      scrollToSection("shop");
+                    }}
+                    className="text-left font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F] hover:text-[#FC7301] transition-colors"
+                  >
+                    Shop
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      navigate("/about");
+                    }}
+                    className="text-left font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F] hover:text-[#FC7301] transition-colors"
+                  >
+                    About
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      scrollToSection("faq");
+                    }}
+                    className="text-left font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F] hover:text-[#FC7301] transition-colors"
+                  >
+                    FAQ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      navigate("/contact");
+                    }}
+                    className="text-left font-display font-semibold text-[22px] tracking-[-0.02em] text-[#1D1D1F] hover:text-[#FC7301] transition-colors"
+                  >
+                    Support
+                  </button>
+                </div>
 
-                <hr className="border-black/5 my-4" />
-
-                {isLoggedIn ? (
-                  <div className="space-y-3 mt-auto">
-                    <p className="text-xs text-black/50 font-mono text-center">
-                      Logged in as {userEmail}
-                    </p>
+                <div className="mt-auto pt-8 border-t border-black/[0.06]">
+                  {isLoggedIn ? (
+                    <div className="space-y-2.5">
+                      <p className="text-[12px] text-[#6E6E73] truncate text-center mb-3">
+                        {userEmail}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          navigate("/portal", { state: { tab: "orders" } });
+                        }}
+                        className="w-full h-11 bg-[#1D1D1F] text-white rounded-full text-[14px] font-medium hover:bg-[#FC7301] transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Package className="w-4 h-4" />
+                        <span>My Orders</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          navigate("/portal");
+                        }}
+                        className="w-full h-11 border border-black/10 text-[#1D1D1F] rounded-full text-[14px] font-medium hover:bg-[#F5F5F7] transition-colors"
+                      >
+                        Manage Profile
+                      </button>
+                    </div>
+                  ) : (
                     <button
-                      onClick={() => {
-                        setIsMobileMenuOpen(false);
-                        navigate("/portal", { state: { tab: "orders" } });
-                      }}
-                      className="w-full text-center bg-brand-primary text-white py-3 rounded-full text-xs font-semibold hover:bg-brand-accent flex items-center justify-center space-x-2"
-                    >
-                      <Package className="w-4 h-4" />
-                      <span>My Orders</span>
-                    </button>
-                    <button
+                      type="button"
                       onClick={() => {
                         setIsMobileMenuOpen(false);
                         navigate("/portal");
                       }}
-                      className="w-full text-center border border-black/10 py-2.5 rounded-full text-xs font-semibold hover:bg-black/5"
+                      className="w-full h-11 bg-[#1D1D1F] text-white rounded-full text-[14px] font-medium hover:bg-[#FC7301] transition-colors flex items-center justify-center gap-2"
                     >
-                      Manage Profile
+                      <User className="w-4 h-4" />
+                      <span>Sign in</span>
                     </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setIsMobileMenuOpen(false);
-                      navigate("/portal");
-                    }}
-                    className="w-full text-center bg-brand-primary text-white py-3 rounded-full text-xs font-semibold hover:bg-brand-accent mt-auto flex items-center justify-center space-x-2"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>Login</span>
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* GET STARTED OVERLAY MODAL */}
-      <AnimatePresence>
-        {isGetStartedOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsGetStartedOpen(false)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-black/5 overflow-hidden z-10"
-            >
-              <div className="p-8">
-                <div className="flex items-center space-x-2 inline-flex bg-brand-primary/10 text-brand-primary px-3 py-1 rounded-full text-xs font-semibold mb-4">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Complimentary Starter Kit</span>
+                  )}
                 </div>
-
-                <h3 className="font-display font-bold text-2xl text-black">
-                  Accelerate Your Visual Craft
-                </h3>
-                <p className="text-sm text-black/60 mt-2 leading-relaxed">
-                  Join 5,000+ top motion designers and editors. Register a
-                  global designer account and claim our exclusive free bundle
-                  containing:
-                </p>
-
-                <div className="mt-5 space-y-2.5">
-                  {[
-                    "5 Aether cinematic impact hits (24-bit WAV)",
-                    "3 Essential MOGRT lower-thirds with auto resizing",
-                    "2 PremiumBlock cine-color grades (Rec.709 Cube)",
-                    "High resolution foley loop assets",
-                  ].map((benefit, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start text-xs font-medium text-black"
-                    >
-                      <div className="w-5 h-5 rounded-full bg-brand-primary/10 flex items-center justify-center text-brand-primary mr-2.5 mt-0.5 shrink-0">
-                        <Check className="w-3 h-3" />
-                      </div>
-                      <span>{benefit}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8 pt-6 border-t border-black/5 flex flex-col sm:flex-row gap-3">
-                  <button
-                    onClick={handleCopyLink}
-                    className="flex-1 border border-black/10 px-5 py-3 rounded-full text-xs font-semibold hover:bg-black/5 flex items-center justify-center space-x-2"
-                  >
-                    <Download className="w-4 h-4 text-black/60" />
-                    <span>
-                      {copiedKit ? "Link Copied!" : "Copy Bundle Link"}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsGetStartedOpen(false);
-                      scrollToSection("shop");
-                    }}
-                    className="flex-1 bg-brand-primary text-white px-5 py-3 rounded-full text-xs font-semibold hover:bg-brand-accent flex items-center justify-center space-x-1.5"
-                  >
-                    <span>Browse Premium Assets</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-brand-bg px-8 py-4 border-t border-black/5 text-[11px] text-black/40 text-center">
-                Signing up registers you for our weekly product catalog
-                expansion releases.
               </div>
             </motion.div>
           </div>

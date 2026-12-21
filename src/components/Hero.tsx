@@ -1,144 +1,253 @@
-import React from "react";
-import { motion } from "motion/react";
-import { Box } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useNavigate } from "react-router-dom";
+import { ArrowDownRight, ArrowUpRight, Film } from "lucide-react";
+import { useProducts } from "../hooks/useProducts";
+import heroStudioImg from "../assets/images/hero_editing_studio_1797867685523.jpg";
+
+interface SuiteItem {
+  index: string;
+  title: string;
+  subtitle: string;
+}
+
+const SUITE_ITEMS: SuiteItem[] = [
+  { index: "01", title: "After Effects", subtitle: "Scripts & plugins" },
+  { index: "02", title: "Premiere Pro", subtitle: "Transitions & templates" },
+  { index: "03", title: "DaVinci Resolve", subtitle: "LUTs & color grades" },
+  { index: "04", title: "Audio & 3D", subtitle: "SFX & creator kits" },
+];
+
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export default function Hero() {
-  // Asset Cards floating motion configuration
-  const floatingAnimation = (delay: number, yOffset: number = -12) => ({
-    y: [0, yOffset, 0],
-    transition: {
-      duration: 5,
-      repeat: Infinity,
-      repeatType: "reverse" as const,
-      ease: "easeInOut",
-      delay: delay,
-    },
-  });
+  const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const { products } = useProducts();
+  const [imageError, setImageError] = useState(false);
+
+  const featuredProduct = useMemo(() => {
+    if (!products || products.length === 0) return null;
+    const sorted = [...products].sort((a, b) => {
+      if (Boolean(a.isPopular) !== Boolean(b.isPopular)) {
+        return a.isPopular ? -1 : 1;
+      }
+      return (b.rank || 0) - (a.rank || 0);
+    });
+    return sorted[0];
+  }, [products]);
+
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleFeaturedClick = () => {
+    if (featuredProduct?.slug) {
+      navigate(`/products/${featuredProduct.slug}`);
+      return;
+    }
+    scrollToSection("shop");
+  };
+
+  const reveal = (delay = 0) =>
+    shouldReduceMotion
+      ? { initial: false, animate: { opacity: 1, y: 0 } }
+      : {
+          initial: { opacity: 0, y: 14 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.55, delay, ease: EASE_OUT_EXPO },
+        };
 
   return (
-    <section id="hero" className="relative flex flex-col justify-center items-center overflow-hidden bg-[#FFFFFF] pt-8 pb-24 lg:pt-12 lg:pb-32">
-      
-      {/* Soft warm background gradients matching the image */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden flex justify-center items-center">
-        {/* Subtle diffuse peach glow */}
-        <div className="w-[80vw] max-w-[1200px] h-[400px] rounded-full bg-[#FFEDD5] blur-[120px] opacity-50" />
-      </div>
+    <section
+      id="hero"
+      className="relative bg-white text-[#18181B] pt-10 pb-12 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-20"
+    >
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        {/* Main Editorial Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          {/* Left Column: Copy & Primary Actions */}
+          <div className="lg:col-span-5 flex flex-col justify-between py-1 lg:py-3">
+            <div className="space-y-6 lg:space-y-7">
+              {/* Quiet unboxed kicker */}
+              <motion.div
+                {...reveal(0)}
+                className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-zinc-500"
+              >
+                <span className="text-[#FC7301] font-semibold">Editors Hub Store</span>
+                <span aria-hidden="true" className="text-zinc-300">
+                  ·
+                </span>
+                <span>Digital asset library</span>
+              </motion.div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full relative z-10 flex flex-col items-center">
-        
-        {/* Top Graphic Composition Area */}
-        <div className="relative w-full max-w-5xl mb-2 sm:mb-6 flex items-center justify-center">
-          
-          {/* Main Hero Product Image Wrapper */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="relative w-full max-w-[520px] sm:max-w-[780px] md:max-w-[960px] flex items-center justify-center z-10"
-          >
-            <img 
-              src="https://res.cloudinary.com/df5rgwdng/image/upload/v1789231856/4693e201-03d3-4cf3-82c1-4fb429b628f4_utme36.png" 
-              alt="Motion Essentials and Creator Toolkit Boxes" 
-              className="w-full h-auto object-contain z-10 relative mix-blend-multiply scale-[1.02]"
-              style={{ maskImage: 'radial-gradient(ellipse 45% 45% at 50% 50%, black 70%, transparent 100%)', WebkitMaskImage: 'radial-gradient(ellipse 45% 45% at 50% 50%, black 70%, transparent 100%)' }}
-              referrerPolicy="no-referrer"
-            />
+              {/* Balanced Display Headline */}
+              <motion.h1
+                {...reveal(0.06)}
+                className="font-display font-bold text-[#18181B] tracking-[-0.035em] leading-[1.05] text-balance"
+                style={{ fontSize: "clamp(2.5rem, 4.5vw, 4.1rem)" }}
+              >
+                Precision tools for{" "}
+                <span className="text-[#FC7301]">sharper edits.</span>
+              </motion.h1>
 
-            {/* Floating Pill Cards */}
-            
-            {/* After Effects */}
-            <motion.div animate={floatingAnimation(0)} className="absolute top-[12%] -left-[2%] sm:left-[2%] lg:-left-[2%] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)] rounded-xl sm:rounded-lg lg:rounded-2xl p-1.5 sm:p-2 lg:p-2.5 pr-3 sm:pr-4 lg:pr-5 hidden sm:flex items-center gap-2 lg:gap-3 border border-gray-100 z-20">
-              <div className="w-7 h-7 sm:w-7 sm:h-7 lg:w-9 lg:h-9 bg-[#00005B] rounded-md flex items-center justify-center text-[#D2ACFF] font-bold text-xs tracking-tight font-sans">
-                Ae
-              </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[10px] sm:text-[11px] lg:text-[13px] font-bold text-black leading-tight">After Effects</span>
-                <span className="text-[8px] sm:text-[9px] lg:text-[10px] text-[#71717A] font-medium">Scripts & Plugins</span>
-              </div>
-            </motion.div>
+              {/* Concise Editorial Lead */}
+              <motion.p
+                {...reveal(0.12)}
+                className="text-[16px] sm:text-[17px] leading-[1.6] text-zinc-600 max-w-[42ch] font-normal"
+              >
+                Production-ready scripts, transitions, LUTs, and sound kits built
+                for video editors who want faster timelines and cleaner frames.
+              </motion.p>
 
-            {/* Premiere Pro */}
-            <motion.div animate={floatingAnimation(1.5, -8)} className="absolute bottom-[25%] -left-[5%] sm:left-[6%] lg:-left-[5%] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)] rounded-xl sm:rounded-lg lg:rounded-2xl p-1.5 sm:p-2 lg:p-2.5 pr-3 sm:pr-4 lg:pr-5 hidden sm:flex items-center gap-2 lg:gap-3 border border-gray-100 z-20">
-              <div className="w-7 h-7 sm:w-7 sm:h-7 lg:w-9 lg:h-9 bg-[#00005B] rounded-md flex items-center justify-center text-[#EA77FF] font-bold text-xs tracking-tight font-sans">
-                Pr
-              </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[10px] sm:text-[11px] lg:text-[13px] font-bold text-black leading-tight">Premiere Pro</span>
-                <span className="text-[8px] sm:text-[9px] lg:text-[10px] text-[#71717A] font-medium">Templates</span>
-              </div>
-            </motion.div>
+              {/* Action Row */}
+              <motion.div
+                {...reveal(0.18)}
+                className="flex flex-wrap items-center gap-3 pt-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("shop")}
+                  className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl bg-[#18181B] text-white text-[14px] font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-[#FC7301] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FC7301] focus-visible:ring-offset-2 cursor-pointer"
+                >
+                  <span>Browse Asset Kits</span>
+                  <ArrowDownRight className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                </button>
 
-            {/* DaVinci Resolve */}
-            <motion.div animate={floatingAnimation(0.8, -10)} className="absolute top-[25%] -right-[2%] sm:right-[2%] lg:-right-[2%] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)] rounded-xl sm:rounded-lg lg:rounded-2xl p-1.5 sm:p-2 lg:p-2.5 pr-3 sm:pr-4 lg:pr-5 hidden sm:flex items-center gap-2 lg:gap-3 border border-gray-100 z-20">
-              <div className="w-7 h-7 sm:w-7 sm:h-7 lg:w-9 lg:h-9 bg-[#0C1220] rounded-md flex items-center justify-center overflow-hidden shrink-0 relative shadow-inner border border-black/10">
-                {/* DaVinci Resolve SVG Logo */}
-                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" className="absolute drop-shadow-md w-5 h-5 lg:w-6 lg:h-6">
-                   {/* Top Blue Teardrop */}
-                   <path fill="#00C4FF" d="M50 15 C62 30, 68 45, 50 55 C32 45, 38 30, 50 15 Z" />
-                   {/* Bottom Left Green Teardrop */}
-                   <path fill="#9DFF00" d="M25 65 C40 55, 55 58, 48 78 C41 98, 15 80, 25 65 Z" />
-                   {/* Bottom Right Pink/Red Teardrop */}
-                   <path fill="#FF2A5F" d="M75 65 C60 55, 45 58, 52 78 C59 98, 85 80, 75 65 Z" />
-                </svg>
-              </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[10px] sm:text-[11px] lg:text-[13px] font-bold text-black leading-tight">DaVinci Resolve</span>
-                <span className="text-[8px] sm:text-[9px] lg:text-[10px] text-[#71717A] font-medium">LUTs & Presets</span>
-              </div>
-            </motion.div>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("faq")}
+                  className="inline-flex items-center justify-center min-h-[46px] px-5 py-3 rounded-xl border border-zinc-200 bg-white text-[#18181B] text-[14px] font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 cursor-pointer"
+                >
+                  <span>Read FAQ</span>
+                </button>
+              </motion.div>
+            </div>
 
-            {/* 3D Assets */}
-            <motion.div animate={floatingAnimation(2.2)} className="absolute bottom-[20%] -right-[5%] sm:right-[6%] lg:-right-[5%] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)] rounded-xl sm:rounded-lg lg:rounded-2xl p-1.5 sm:p-2 lg:p-2.5 pr-3 sm:pr-4 lg:pr-5 hidden sm:flex items-center gap-2 lg:gap-3 border border-gray-100 z-20">
-              <div className="w-7 h-7 sm:w-7 sm:h-7 lg:w-9 lg:h-9 bg-[#F97316] rounded-md flex items-center justify-center text-white">
-                <Box className="w-3 h-3 lg:w-4 lg:h-4" />
-              </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[10px] sm:text-[11px] lg:text-[13px] font-bold text-black leading-tight">3D Assets</span>
-                <span className="text-[8px] sm:text-[9px] lg:text-[10px] text-[#71717A] font-medium">For Creators</span>
-              </div>
-            </motion.div>
-
-            {/* Handwriting Text & Arrow */}
-            <motion.div 
-              animate={floatingAnimation(1, -6)}
-              className="absolute -top-[2%] right-[10%] sm:top-[4%] sm:-right-[0%] lg:right-[6%] hidden md:flex flex-col items-center z-10 -rotate-[8deg]"
+            {/* Quiet Unboxed Assurances (aligned to bottom on desktop) */}
+            <motion.div
+              {...reveal(0.24)}
+              className="mt-10 lg:mt-12 pt-5 border-t border-zinc-200/80 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-zinc-500"
             >
-              <span className="font-handwriting text-[26px] sm:text-[30px] leading-[1.1] text-[#F97316] font-bold text-center -mr-4">
-                Tools<br/>That Move<br/>Ideas
+              <span>Instant digital delivery</span>
+              <span aria-hidden="true" className="text-zinc-300">
+                /
               </span>
-              <svg width="42" height="38" viewBox="0 0 42 38" fill="none" xmlns="http://www.w3.org/2000/svg" className="mt-2 ml-4">
-                <path d="M2.5 35.5C8 30.5 18.5 24.5 26.5 28.5C31.7915 31.1458 35.8078 35.8453 38.5 4" stroke="#F97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M31 3.5L38.8687 4L37.5 12" stroke="#F97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+              <span>Commercial license</span>
+              <span aria-hidden="true" className="text-zinc-300">
+                /
+              </span>
+              <span>One-time payment</span>
             </motion.div>
+          </div>
 
+          {/* Right Column: Dominant Studio Showcase Image */}
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+            className="lg:col-span-7 relative min-h-[280px] sm:min-h-[380px] lg:min-h-[460px] rounded-[24px] overflow-hidden bg-[#18181B] border border-zinc-200/70 group"
+          >
+            {!imageError ? (
+              <img
+                src={heroStudioImg}
+                alt="Minimalist video editing and color grading workstation with reference monitor, aluminum grading dial, and orange braided cable"
+                referrerPolicy="no-referrer"
+                onError={() => setImageError(true)}
+                className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-900 text-zinc-300 p-8 text-center">
+                <Film className="w-10 h-10 text-[#FC7301] stroke-[1.5]" aria-hidden="true" />
+                <p className="font-display text-lg font-semibold text-white">
+                  Editors Hub Studio Suite
+                </p>
+                <p className="text-sm text-zinc-400 max-w-xs">
+                  Scripts, transitions, LUTs, and audio kits ready for your timeline.
+                </p>
+              </div>
+            )}
+
+            {/* Measured Dark Scrim + Live Featured Product Link */}
+            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
+
+            <button
+              type="button"
+              onClick={handleFeaturedClick}
+              className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex items-end justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FC7301] cursor-pointer"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-[12px] font-medium text-white/75 tracking-wide">
+                  {featuredProduct ? "Featured release" : "Explore the collection"}
+                </p>
+                <p className="font-display text-[18px] sm:text-[22px] font-semibold text-white leading-tight truncate">
+                  {featuredProduct ? featuredProduct.name : "Best-Selling Asset Kits"}
+                </p>
+                {featuredProduct && (
+                  <p className="text-[13px] font-mono tabular-nums text-white/85">
+                    {featuredProduct.price > 0
+                      ? `$${Number(featuredProduct.price).toFixed(2)}`
+                      : "Free Download"}
+                    {featuredProduct.category
+                      ? ` · ${featuredProduct.category.replace(/-/g, " ")}`
+                      : ""}
+                  </p>
+                )}
+              </div>
+
+              <span className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white text-[#18181B] flex items-center justify-center transition-transform duration-200 group-hover:bg-[#FC7301] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <ArrowUpRight className="w-5 h-5 stroke-[2]" aria-hidden="true" />
+              </span>
+            </button>
           </motion.div>
         </div>
 
-        {/* Text and Actions Section */}
-        <div className="text-center relative z-20 max-w-[800px] w-full flex flex-col items-center">
-          <motion.h3 
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-            className="text-[#F97316] font-bold tracking-[0.15em] text-xs sm:text-sm uppercase mb-4 sm:mb-5"
-          >
-            Creative Toolkit
-          </motion.h3>
-          
-          <motion.h1 
-            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-4xl sm:text-5xl md:text-7xl font-bold text-[#000000] tracking-tight mb-5 sm:mb-7 leading-[1.1]"
-          >
-            Built for Creative Work
-          </motion.h1>
-          
-          <motion.p 
-            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-[17px] sm:text-[20px] text-[#71717A] max-w-[550px] mx-auto font-medium leading-relaxed"
-          >
-            Scripts, presets, templates, and plugins — everything integrated.
-          </motion.p>
-        </div>
-        
+        {/* Full-Width 4-Column Discipline Strip Below the Hero Split */}
+        <motion.div
+          {...reveal(0.28)}
+          className="mt-10 lg:mt-14 border-t border-b border-zinc-200/80 grid grid-cols-2 lg:grid-cols-4"
+        >
+          {SUITE_ITEMS.map((item, idx) => {
+            const borderClasses =
+              idx === 0
+                ? "pr-4 sm:pr-6 lg:pl-0 lg:pr-6"
+                : idx === 1
+                  ? "pl-4 sm:pl-6 border-l border-zinc-200/80 lg:px-6"
+                  : idx === 2
+                    ? "pr-4 sm:pr-6 border-t border-zinc-200/80 lg:border-t-0 lg:border-l lg:px-6"
+                    : "pl-4 sm:pl-6 border-t border-l border-zinc-200/80 lg:border-t-0 lg:pl-6 lg:pr-0";
+
+            return (
+              <button
+                key={item.index}
+                type="button"
+                onClick={() => scrollToSection("shop")}
+                className={`group flex items-start justify-between gap-3 py-5 text-left transition-colors duration-200 hover:bg-zinc-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FC7301] cursor-pointer ${borderClasses}`}
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono tabular-nums text-[12px] text-[#FC7301] font-semibold">
+                      {item.index}
+                    </span>
+                    <span className="font-display text-[15px] font-semibold text-[#18181B] truncate">
+                      {item.title}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-zinc-500 pl-6 truncate">
+                    {item.subtitle}
+                  </p>
+                </div>
+                <ArrowUpRight
+                  className="w-4 h-4 text-zinc-300 shrink-0 mt-0.5 transition-all duration-200 group-hover:text-[#FC7301] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+        </motion.div>
       </div>
     </section>
   );

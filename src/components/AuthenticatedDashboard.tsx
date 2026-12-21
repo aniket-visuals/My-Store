@@ -328,7 +328,7 @@ export const AuthenticatedDashboard: React.FC<AuthenticatedDashboardProps> = ({
           >
             <div className="w-9 h-9 flex items-center justify-center shrink-0 relative overflow-hidden rounded-lg">
               <img
-                src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                 alt="Editors Hub Logo"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
@@ -402,7 +402,7 @@ export const AuthenticatedDashboard: React.FC<AuthenticatedDashboardProps> = ({
           >
             <div className="w-7 h-7 flex items-center justify-center shrink-0 relative overflow-hidden rounded-md">
               <img
-                src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                 alt="Editors Hub Logo"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
@@ -469,7 +469,7 @@ export const AuthenticatedDashboard: React.FC<AuthenticatedDashboardProps> = ({
                   >
                     <div className="w-8 h-8 flex items-center justify-center shrink-0 relative overflow-hidden rounded-lg">
                       <img
-                        src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                        src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                         alt="Editors Hub Logo"
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"

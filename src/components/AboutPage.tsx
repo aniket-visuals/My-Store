@@ -38,7 +38,7 @@ export default function AboutPage() {
           <div className="space-y-6 text-center max-w-2xl mx-auto">
             <div className="w-20 h-20 mx-auto rounded-2xl overflow-hidden shadow-xl mb-8 border border-black/10">
               <img
-                src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                 alt="Editors Hub Logo"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
@@ -68,7 +68,7 @@ export default function AboutPage() {
               <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/20 to-transparent mix-blend-overlay"></div>
               {/* Using a placeholder or the logo as hero image */}
               <img
-                src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                 alt="Editors Hub"
                 className="w-full h-full object-cover opacity-80"
                 referrerPolicy="no-referrer"

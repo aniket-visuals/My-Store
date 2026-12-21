@@ -6,7 +6,7 @@
 const PROJECT_ID = process.env.WEBSITE_FIREBASE_PROJECT_ID || "editors-hub-store";
 const DEFAULT_TITLE = "Editors Hub Store — Professional Creative Assets for Editors & Designers";
 const DEFAULT_DESC = "Premium digital marketplace for video editors, motion designers, and content creators. High-quality assets, plugins, and sound effects to elevate your productions.";
-const DEFAULT_IMAGE = "https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png";
+const DEFAULT_IMAGE = "https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png";
 const SITE_URL = "https://www.editorshubstore.in";
 
 export interface ProductSeoMeta {

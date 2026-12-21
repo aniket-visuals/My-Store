@@ -2,7 +2,7 @@ export function updateMetaTags({
   title,
   description,
   url,
-  image = "https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png",
+  image = "https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png",
   type = "website"
 }: {
   title: string;

@@ -165,13 +165,13 @@ export default function Navbar({
           {/* Brand Logo */}
           <button
             onClick={() => scrollToSection("hero")}
-            className="flex items-center space-x-3 group cursor-pointer shrink-0"
+            className="flex items-center space-x-2.5 group cursor-pointer shrink-0"
           >
-            <div className="w-8 h-8 flex items-center justify-center shrink-0 relative overflow-hidden rounded-md">
+            <div className="w-11 h-11 flex items-center justify-center shrink-0 relative rounded-md">
               <img
-                src="https://res.cloudinary.com/df5rgwdng/image/upload/v1782835978/Logo_A_yl3rjd.png"
+                src="https://ik.imagekit.io/nxo4uhz3l/Editors%20Hub%20store/4e2863ea-98d2-4cba-9889-c70dd57563c7.png"
                 alt="Editors Hub Logo"
-                className="w-full h-full object-cover origin-center group-hover:scale-110 transition-transform duration-300"
+                className="w-full h-full object-contain origin-center group-hover:scale-105 transition-transform duration-300"
                 referrerPolicy="no-referrer"
               />
             </div>
